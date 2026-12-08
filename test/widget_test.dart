@@ -21,6 +21,10 @@ class LinkedFakeRunner implements SceneRunner {
   Future<void> run(SceneButton button) async => ran.add(button.sceneId);
 }
 
+/// The main scroll list of the settings screen.
+final settingsList =
+    find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+
 Future<void> pumpApp(WidgetTester tester, DeviceType type, Size size,
     {SceneRunner? runner, CredentialStore? creds}) async {
   tester.view.physicalSize = size;
@@ -87,6 +91,8 @@ void main() {
     await pumpApp(tester, DeviceType.tablet, const Size(1280, 800));
     await tester.longPress(find.byKey(const ValueKey('settings')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('edit_0')), 300,
+        scrollable: settingsList);
     await tester.tap(find.byKey(const ValueKey('edit_0')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('label')), 'Garage');
@@ -136,5 +142,15 @@ void main() {
     final saved = await store.load();
     expect(saved.accessId, 'myid');
     expect(saved.accessSecret, 'mysecret');
+  });
+
+  testWidgets('settings show export and import', (tester) async {
+    await pumpApp(tester, DeviceType.tablet, const Size(1280, 800));
+    await tester.longPress(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('import')), 300,
+        scrollable: settingsList);
+    expect(find.byKey(const ValueKey('export')), findsOneWidget);
+    expect(find.byKey(const ValueKey('import')), findsOneWidget);
   });
 }

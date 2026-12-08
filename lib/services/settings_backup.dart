@@ -1,0 +1,78 @@
+import 'dart:convert';
+
+import '../models/scene_button.dart';
+import 'tuya/tuya_credentials.dart';
+import 'tuya/tuya_region.dart';
+
+/// All app settings in one object: Tuya account and the 8 buttons.
+class SettingsBackup {
+  const SettingsBackup({required this.credentials, required this.buttons});
+
+  static const appId = 'gundil-tap-to-run';
+  static const format = 1;
+
+  final TuyaCredentials credentials;
+  final List<SceneButton> buttons;
+
+  /// JSON text. Without [includeSecret], the Access Secret is left out.
+  String encode({required bool includeSecret, String appVersion = ''}) {
+    final c = credentials;
+    return const JsonEncoder.withIndent('  ').convert({
+      'app': appId,
+      'format': format,
+      'appVersion': appVersion,
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'tuya': {
+        'region': c.region.name,
+        'accessId': c.accessId,
+        if (includeSecret) 'accessSecret': c.accessSecret,
+        'homeId': c.homeId,
+      },
+      'buttons': [for (final b in buttons) b.toJson()],
+    });
+  }
+
+  /// Reads JSON text. Throws [FormatException] when the file is not a
+  /// valid backup. A missing Access Secret keeps [currentSecret].
+  static SettingsBackup decode(String text, {String currentSecret = ''}) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } catch (_) {
+      throw const FormatException('The file is not JSON.');
+    }
+    if (json is! Map || json['app'] != appId) {
+      throw const FormatException('The file is not a Gundil Tap To Run backup.');
+    }
+    final f = json['format'];
+    if (f is! int || f > format) {
+      throw const FormatException('The backup is from a newer app version. Update the app first.');
+    }
+    final t = json['tuya'];
+    final list = json['buttons'];
+    if (t is! Map || list is! List || list.length != 8) {
+      throw const FormatException('The backup is damaged.');
+    }
+    try {
+      return SettingsBackup(
+        credentials: TuyaCredentials(
+          region: TuyaRegion.byName(t['region'] as String?),
+          accessId: (t['accessId'] as String?) ?? '',
+          accessSecret: (t['accessSecret'] as String?) ?? currentSecret,
+          homeId: (t['homeId'] as String?) ?? '',
+        ),
+        buttons: [
+          for (final b in list) SceneButton.fromJson(Map<String, dynamic>.from(b as Map)),
+        ],
+      );
+    } catch (_) {
+      throw const FormatException('The backup is damaged.');
+    }
+  }
+
+  /// File name with today's date, e.g. gundil-tap-to-run-settings-2026-12-08.json.
+  static String fileName([DateTime? now]) {
+    final d = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
+    return '$appId-settings-$d.json';
+  }
+}

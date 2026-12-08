@@ -98,12 +98,17 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (_) => SettingsScreen(
         buttons: _buttons!,
         service: widget.service,
+        store: widget.store,
         updater: widget.updater,
       )),
     );
     if (result != null) {
       setState(() => _buttons = result);
       await widget.store.save(result);
+    } else {
+      // Back without Save: reload, because an import saves directly.
+      final stored = await widget.store.load();
+      if (mounted) setState(() => _buttons = stored);
     }
   }
 

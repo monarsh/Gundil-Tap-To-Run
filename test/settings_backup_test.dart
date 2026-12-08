@@ -1,0 +1,58 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gundil_tap_to_run/models/scene_button.dart';
+import 'package:gundil_tap_to_run/models/tuya_scene.dart';
+import 'package:gundil_tap_to_run/services/settings_backup.dart';
+import 'package:gundil_tap_to_run/services/tuya/tuya_credentials.dart';
+import 'package:gundil_tap_to_run/services/tuya/tuya_region.dart';
+
+void main() {
+  final buttons = SceneButton.defaults();
+  buttons[2] = buttons[2]
+      .copyWith(label: 'Gate')
+      .withScene(const TuyaScene(id: 'r1', name: 'Open gate', homeId: 'h1', api: SceneApi.legacy));
+  final backup = SettingsBackup(
+    credentials: const TuyaCredentials(
+      region: TuyaRegion.singapore,
+      accessId: 'id1',
+      accessSecret: 'sec1',
+      homeId: 'h1',
+    ),
+    buttons: buttons,
+  );
+
+  test('round trip with secret', () {
+    final back = SettingsBackup.decode(backup.encode(includeSecret: true));
+    expect(back.credentials, backup.credentials);
+    expect(back.buttons[2].label, 'Gate');
+    expect(back.buttons[2].sceneId, 'r1');
+    expect(back.buttons[2].sceneName, 'Open gate');
+    expect(back.buttons[2].sceneApi, SceneApi.legacy);
+    expect(back.buttons[0].color, buttons[0].color);
+  });
+
+  test('without secret keeps the current secret', () {
+    final text = backup.encode(includeSecret: false);
+    expect(text.contains('sec1'), isFalse);
+    final back = SettingsBackup.decode(text, currentSecret: 'old');
+    expect(back.credentials.accessSecret, 'old');
+    expect(back.credentials.accessId, 'id1');
+  });
+
+  test('bad files are refused', () {
+    expect(() => SettingsBackup.decode('not json'), throwsFormatException);
+    expect(() => SettingsBackup.decode('{"app":"other"}'), throwsFormatException);
+    expect(
+      () => SettingsBackup.decode('{"app":"gundil-tap-to-run","format":99,"tuya":{},"buttons":[]}'),
+      throwsFormatException,
+    );
+    expect(
+      () => SettingsBackup.decode('{"app":"gundil-tap-to-run","format":1,"tuya":{},"buttons":[]}'),
+      throwsFormatException,
+    );
+  });
+
+  test('file name has the date', () {
+    expect(SettingsBackup.fileName(DateTime(2026, 12, 8)),
+        'gundil-tap-to-run-settings-2026-12-08.json');
+  });
+}

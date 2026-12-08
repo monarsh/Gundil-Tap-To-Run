@@ -1,8 +1,14 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../data/button_store.dart';
 
 import '../models/scene_button.dart';
 import '../models/tuya_scene.dart';
 import '../services/error_text.dart';
+import '../services/settings_backup.dart';
 import '../services/tuya/tuya_credentials.dart';
 import '../services/tuya/tuya_region.dart';
 import '../services/tuya/tuya_service.dart';
@@ -15,11 +21,13 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.buttons,
     required this.service,
+    required this.store,
     this.updater,
   });
 
   final List<SceneButton> buttons;
   final TuyaService service;
+  final ButtonStore store;
   final UpdateService? updater;
 
   @override
@@ -59,6 +67,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.updater?.currentVersion().then((v) {
       if (mounted) setState(() => _version = v);
     });
+  }
+
+  void _snack(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  /// Saves all settings to a JSON file the user picks.
+  Future<void> _export() async {
+    final withSecret = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Export settings'),
+        content: const Text(
+          'The file can include your Tuya Access Secret. '
+          'Anyone with that file can run your scenes. Keep it private.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            key: const ValueKey('export_no_secret'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Without secret'),
+          ),
+          FilledButton(
+            key: const ValueKey('export_with_secret'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('With secret'),
+          ),
+        ],
+      ),
+    );
+    if (withSecret == null) return;
+    try {
+      final text = SettingsBackup(credentials: _form, buttons: _buttons)
+          .encode(includeSecret: withSecret, appVersion: _version);
+      final uri = await FilePicker.saveFile(
+        fileName: SettingsBackup.fileName(),
+        bytes: utf8.encode(text),
+        mimeType: 'application/json',
+      );
+      if (uri != null && mounted) _snack('Settings exported.');
+    } catch (e) {
+      if (mounted) _snack('Export failed: $e');
+    }
+  }
+
+  /// Reads a JSON file and replaces all settings.
+  Future<void> _import() async {
+    try {
+      final files = await FilePicker.pickFiles();
+      if (files.isEmpty || !mounted) return;
+      final text = utf8.decode(await files.first.readAsBytes());
+      final backup = SettingsBackup.decode(text, currentSecret: _secret.text.trim());
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Import settings?'),
+          content: const Text('This replaces the Tuya account and all 8 buttons.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(
+              key: const ValueKey('import_confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Import'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      await widget.service.update(backup.credentials);
+      await widget.store.save(backup.buttons);
+      if (!mounted) return;
+      setState(() {
+        _buttons = List.of(backup.buttons);
+        _region = backup.credentials.region;
+        _accessId.text = backup.credentials.accessId;
+        _secret.text = backup.credentials.accessSecret;
+        _homeId.text = backup.credentials.homeId;
+        _status = null;
+      });
+      _snack('Settings imported.');
+    } on FormatException catch (e) {
+      if (mounted) _snack(e.message);
+    } catch (e) {
+      if (mounted) _snack('Import failed: $e');
+    }
   }
 
   Future<void> _checkUpdate() async {
@@ -273,6 +368,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 24),
           ],
+          const _SectionTitle('Backup'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    key: const ValueKey('export'),
+                    onPressed: _export,
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('Export settings'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('import'),
+                    onPressed: _import,
+                    icon: const Icon(Icons.file_open),
+                    label: const Text('Import settings'),
+                  ),
+                  const Text('Tuya account and all 8 buttons, as a JSON file.'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           const _SectionTitle('Buttons'),
           for (var i = 0; i < _buttons.length; i++)
             Card(

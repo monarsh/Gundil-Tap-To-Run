@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.6.0 — 2026-12-08
+- Add settings export and import (Settings > Backup).
+- Export saves one JSON file: Tuya account (data center, Access ID, Home ID, optional Access Secret) and all 8 buttons (label, icon, color, linked scene).
+- Export asks if the file includes the Access Secret.
+- Import checks the file and asks before it replaces all settings. A file without the secret keeps the current secret.
+
 ## 0.5.2 — 2026-12-08
 - Fix Android build: enable core library desugaring (needed by the self-update plugin).
 - First release with self-update. 0.5.0 and 0.5.1 were not released.
