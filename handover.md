@@ -1,14 +1,16 @@
 # Handover
 
 ## Current state
-- Version: 0.1.0 (UI draft). Shown to user as screenshots. Waiting for UI feedback.
+- Version: 0.2.0 (UI draft + logo). Shown to user as screenshots. Waiting for UI feedback.
 - Buttons do NOT control SmartLife yet. `FakeSceneRunner` waits 1 s and reports success.
-- Next step: v0.2.0 = Tuya Cloud integration (after user approves UI).
+- Next step: v0.3.0 = Tuya Cloud integration (after user approves UI).
 
 ## Decisions (from user)
 - Control method: Tuya Cloud API, SmartLife "Tap-to-Run" scenes.
 - Car device: Android head unit with full Android 7 (not Android Auto).
 - Button labels: placeholders "Scene 1".."Scene 8", editable in app.
+- App name: "Gundil Tap To Run" (all flavors).
+- APK file name: `gundil-tap-to-run.apk`. CI artifact per flavor: `gundil-tap-to-run-<flavor>`.
 
 ## Structure
 - `lib/main.dart` — app entry. Sets orientation, immersive mode, wakelock (car).
@@ -19,14 +21,19 @@
 - `lib/ui/` — `home_screen.dart`, `big_button.dart`, `settings_screen.dart`.
 - `test/widget_test.dart` — layout, tap state, settings save.
 - `android/app/build.gradle.kts` — `minSdk = 24`, flavors phone/tablet/car/universal.
-- `.github/workflows/build.yml` — GitHub-hosted runner builds 4 APKs on push to `main`.
+- `.github/workflows/build.yml` — GitHub-hosted runner, matrix of 4 flavors, on push to `main`.
+
+## Branding
+- Source: `assets/branding/logo_foreground.svg` + `logo_background.svg`.
+- PNGs (`icon.png`, `logo.png`, `icon_foreground.png`, `icon_background.png`, `logo_wordmark.png`) are rendered from the SVGs with Playwright (Chromium).
+- Launcher icons: `dart run flutter_launcher_icons` (config in `pubspec.yaml`).
 
 ## Flavor detection order
 `--dart-define=FLAVOR` → Android flavor (`appFlavor`) → web `?flavor=` → universal.
 
 ## Build commands
 - `flutter test`
-- `flutter build apk --release --flavor car --dart-define=FLAVOR=car`
+- `flutter build apk --release --flavor car --dart-define=FLAVOR=car` → rename to `gundil-tap-to-run.apk`
 - Web preview: `flutter build web`, then open `build/web/index.html?flavor=car`.
 
 ## Notes
@@ -34,7 +41,7 @@
 - Git tags are refused by the push proxy. Versions are recorded in `update.md` and `pubspec.yaml`.
 - Flutter is not preinstalled in new sessions. Install: `git clone --depth 1 -b stable https://github.com/flutter/flutter.git /opt/flutter`.
 
-## v0.2.0 plan (Tuya)
+## v0.3.0 plan (Tuya)
 - `TuyaSceneRunner`: region endpoint (EU/US/CN/IN), Access ID + Secret in `flutter_secure_storage`.
 - HMAC-SHA256 request signing. Token: `GET /v1.0/token?grant_type=1`.
 - List scenes and trigger scene. Settings: "Load scenes" to link each button.

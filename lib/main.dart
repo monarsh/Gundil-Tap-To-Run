@@ -41,7 +41,7 @@ class GundilApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = profile.highContrast ? Colors.black : const Color(0xFF101418);
     return MaterialApp(
-      title: 'Gundil Tap-To-Run',
+      title: 'Gundil Tap To Run',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

@@ -33,21 +33,21 @@ android {
         create("phone") {
             dimension = "device"
             applicationIdSuffix = ".phone"
-            resValue("string", "app_name", "Gundil Phone")
+            manifestPlaceholders["appName"] = "Gundil Tap To Run"
         }
         create("tablet") {
             dimension = "device"
             applicationIdSuffix = ".tablet"
-            resValue("string", "app_name", "Gundil Tablet")
+            manifestPlaceholders["appName"] = "Gundil Tap To Run"
         }
         create("car") {
             dimension = "device"
             applicationIdSuffix = ".car"
-            resValue("string", "app_name", "Gundil Car")
+            manifestPlaceholders["appName"] = "Gundil Tap To Run"
         }
         create("universal") {
             dimension = "device"
-            resValue("string", "app_name", "Gundil Tap-To-Run")
+            manifestPlaceholders["appName"] = "Gundil Tap To Run"
         }
     }
 

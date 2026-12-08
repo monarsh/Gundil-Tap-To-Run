@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [phone, tablet, car, universal]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,12 +25,13 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Build 4 flavors
+      - name: Build APK
+        run: flutter build apk --release --flavor ${{ matrix.flavor }} --dart-define=FLAVOR=${{ matrix.flavor }}
+      - name: Rename APK
         run: |
-          for f in phone tablet car universal; do
-            flutter build apk --release --flavor $f --dart-define=FLAVOR=$f
-          done
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-${{ matrix.flavor }}-release.apk dist/gundil-tap-to-run.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: gundil-apks
-          path: build/app/outputs/flutter-apk/app-*-release.apk
+          name: gundil-tap-to-run-${{ matrix.flavor }}
+          path: dist/gundil-tap-to-run.apk

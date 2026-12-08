@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
             : Column(
                 children: [
                   _TopBar(
-                    title: 'Gundil Tap-To-Run',
+                    title: 'Gundil Tap To Run',
                     subtitle: widget.profile.label,
                     now: _now,
                     onSettings: _openSettings,
@@ -142,6 +142,11 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
       child: Row(
         children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.asset('assets/branding/logo.png', width: 28, height: 28),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text.rich(
               TextSpan(children: [

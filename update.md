@@ -1,5 +1,14 @@
 # Release Notes
 
+## 0.2.0 — 2026-12-08
+- Add app logo and icon: cute button mascot "Gundil" with lightning bolt and tap ripples.
+- Add adaptive launcher icon (Android 8+) and rounded legacy icon (Android 7).
+- Add web favicon and PWA icons.
+- Show logo in the top bar.
+- Rename app to "Gundil Tap To Run" in all flavors.
+- Rename APK output to `gundil-tap-to-run.apk`. CI uploads one artifact per flavor.
+- Fix CI build: replace disabled `resValue` with `manifestPlaceholders`.
+
 ## 0.1.0 — 2026-12-08
 - Add Flutter app: 8 big full-screen buttons (UI draft).
 - Add 4 Android flavors: phone, tablet, car (head unit), universal. Minimum Android 7.0 (API 24).

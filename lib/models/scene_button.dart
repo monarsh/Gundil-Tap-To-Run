@@ -59,7 +59,7 @@ class SceneButton {
   final String iconKey;
   final Color color;
 
-  /// Tuya scene id. Empty until v0.2.0 binds it.
+  /// Tuya scene id. Empty until v0.3.0 binds it.
   final String sceneId;
 
   IconData get icon => kSceneIcons[iconKey] ?? Icons.star;

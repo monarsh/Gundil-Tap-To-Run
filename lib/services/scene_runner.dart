@@ -6,7 +6,7 @@ abstract class SceneRunner {
 }
 
 /// UI draft runner. It waits 1 second and reports success.
-/// v0.2.0 replaces it with a Tuya Cloud runner.
+/// v0.3.0 replaces it with a Tuya Cloud runner.
 class FakeSceneRunner implements SceneRunner {
   const FakeSceneRunner({this.delay = const Duration(seconds: 1)});
 
