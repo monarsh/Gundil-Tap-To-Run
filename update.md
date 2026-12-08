@@ -1,5 +1,9 @@
 # Release Notes
 
+## 0.5.1 — 2026-12-08
+- Fix CI workflow YAML error. The 0.5.0 build did not run, so 0.5.1 is the first release with self-update.
+- One-time step: uninstall v0.4.0 before you install v0.5.1. The old APK has a different key. Enter the Tuya settings again.
+
 ## 0.5.0 — 2026-12-08
 - Add self-update from GitHub Releases.
 - The app checks for a new version at start. Settings has a "Check for update" button.
