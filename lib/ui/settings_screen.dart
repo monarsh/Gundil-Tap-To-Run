@@ -1,12 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/scene_button.dart';
+import '../models/tuya_scene.dart';
+import '../services/error_text.dart';
+import '../services/tuya/tuya_credentials.dart';
+import '../services/tuya/tuya_region.dart';
+import '../services/tuya/tuya_service.dart';
 
-/// Edit label, icon and color of the 8 buttons.
+/// Tuya account, and label, icon, color and scene of the 8 buttons.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.buttons});
+  const SettingsScreen({super.key, required this.buttons, required this.service});
 
   final List<SceneButton> buttons;
+  final TuyaService service;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -15,10 +21,89 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late List<SceneButton> _buttons = List.of(widget.buttons);
 
+  final _accessId = TextEditingController();
+  final _secret = TextEditingController();
+  final _homeId = TextEditingController();
+  TuyaRegion _region = TuyaRegion.centralEurope;
+  bool _showSecret = false;
+
+  bool _busy = false;
+  String? _status;
+  bool _statusOk = false;
+  List<TuyaScene> _scenes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.service.credentials().then((c) {
+      if (!mounted) return;
+      setState(() {
+        _region = c.region;
+        _accessId.text = c.accessId;
+        _secret.text = c.accessSecret;
+        _homeId.text = c.homeId;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _accessId.dispose();
+    _secret.dispose();
+    _homeId.dispose();
+    super.dispose();
+  }
+
+  TuyaCredentials get _form => TuyaCredentials(
+        region: _region,
+        accessId: _accessId.text.trim(),
+        accessSecret: _secret.text.trim(),
+        homeId: _homeId.text.trim(),
+      );
+
+  Future<void> _withBusy(Future<String> Function() action) async {
+    setState(() {
+      _busy = true;
+      _status = null;
+    });
+    try {
+      await widget.service.update(_form);
+      final msg = await action();
+      if (mounted) setState(() => _setStatus(msg, true));
+    } catch (e) {
+      if (mounted) setState(() => _setStatus(describeError(e), false));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _setStatus(String text, bool ok) {
+    _status = text;
+    _statusOk = ok;
+  }
+
+  Future<void> _test() => _withBusy(() async {
+        await (await widget.service.client()).testConnection();
+        return 'Connection OK.';
+      });
+
+  Future<void> _loadScenes() => _withBusy(() async {
+        final scenes = await (await widget.service.client()).listAllScenes();
+        setState(() => _scenes = scenes);
+        return scenes.isEmpty
+            ? 'No Tap-to-Run scenes found.'
+            : '${scenes.length} scenes loaded. Tap a button below to link a scene.';
+      });
+
+  Future<void> _save() async {
+    await widget.service.update(_form);
+    if (mounted) Navigator.of(context).pop(_buttons);
+  }
+
   Future<void> _edit(int index) async {
     final edited = await showDialog<SceneButton>(
       context: context,
-      builder: (_) => _EditDialog(button: _buttons[index]),
+      builder: (_) => _EditDialog(button: _buttons[index], scenes: _scenes),
     );
     if (edited != null) setState(() => _buttons[index] = edited);
   }
@@ -31,11 +116,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => setState(() => _buttons = SceneButton.defaults()),
-            child: const Text('Reset'),
+            child: const Text('Reset buttons'),
           ),
           FilledButton(
             key: const ValueKey('save'),
-            onPressed: () => Navigator.of(context).pop(_buttons),
+            onPressed: _save,
             child: const Text('Save'),
           ),
           const SizedBox(width: 12),
@@ -44,6 +129,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const _SectionTitle('Tuya Cloud account'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<TuyaRegion>(
+                    key: const ValueKey('region'),
+                    initialValue: _region,
+                    decoration: const InputDecoration(labelText: 'Data center'),
+                    items: [
+                      for (final r in TuyaRegion.values)
+                        DropdownMenuItem(value: r, child: Text(r.label)),
+                    ],
+                    onChanged: (r) => setState(() => _region = r ?? _region),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('access_id'),
+                    controller: _accessId,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Access ID (Client ID)'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('access_secret'),
+                    controller: _secret,
+                    autocorrect: false,
+                    obscureText: !_showSecret,
+                    decoration: InputDecoration(
+                      labelText: 'Access Secret (Client Secret)',
+                      suffixIcon: IconButton(
+                        icon: Icon(_showSecret ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () => setState(() => _showSecret = !_showSecret),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('home_id'),
+                    controller: _homeId,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Home ID (optional)',
+                      helperText: 'Leave empty to find homes from the linked SmartLife account.',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const ValueKey('test'),
+                        onPressed: _busy ? null : _test,
+                        icon: const Icon(Icons.wifi_tethering),
+                        label: const Text('Test connection'),
+                      ),
+                      FilledButton.icon(
+                        key: const ValueKey('load_scenes'),
+                        onPressed: _busy ? null : _loadScenes,
+                        icon: const Icon(Icons.download),
+                        label: const Text('Load scenes'),
+                      ),
+                      if (_busy)
+                        const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator()),
+                        ),
+                    ],
+                  ),
+                  if (_status != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(_statusOk ? Icons.check_circle : Icons.error,
+                            color: _statusOk ? Colors.green : Colors.redAccent),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(_status!, key: const ValueKey('status'))),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const _HelpCard(),
+          const SizedBox(height: 24),
           const _SectionTitle('Buttons'),
           for (var i = 0; i < _buttons.length; i++)
             Card(
@@ -55,27 +229,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Icon(_buttons[i].icon),
                 ),
                 title: Text(_buttons[i].label),
-                subtitle: Text(_buttons[i].sceneId.isEmpty
-                    ? 'No scene linked'
-                    : 'Scene ${_buttons[i].sceneId}'),
-                trailing: const Icon(Icons.edit),
+                subtitle: Text(_buttons[i].isLinked
+                    ? 'Scene: ${_buttons[i].sceneName}'
+                    : 'No scene linked'),
+                trailing: Icon(_buttons[i].isLinked ? Icons.link : Icons.link_off),
                 onTap: () => _edit(i),
               ),
             ),
-          const SizedBox(height: 24),
-          const _SectionTitle('Tuya Cloud account'),
-          const Card(
-            child: ListTile(
-              enabled: false,
-              leading: Icon(Icons.cloud_outlined),
-              title: Text('Link SmartLife account'),
-              subtitle: Text('Coming in v0.4.0: Access ID, Secret, region, scene list.'),
-            ),
-          ),
         ],
       ),
     );
   }
+}
+
+class _HelpCard extends StatelessWidget {
+  const _HelpCard();
+
+  @override
+  Widget build(BuildContext context) => const Card(
+        child: ExpansionTile(
+          leading: Icon(Icons.help_outline),
+          title: Text('How to get Access ID and Secret'),
+          childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '1. Sign in at platform.tuya.com.\n'
+              '2. Cloud > Development > Create Cloud Project. Industry: Smart Home. '
+              'Data center: the same as your SmartLife account.\n'
+              '3. Open the project > Devices > Link App Account > Add App Account. '
+              'Scan the QR code with the SmartLife app (Me > scan icon).\n'
+              '4. Overview tab: copy Access ID/Client ID and Access Secret/Client Secret.\n'
+              '5. Service API: make sure IoT Core is active. Renew the free trial when it ends.\n'
+              '6. Enter the values here. Tap Test connection, then Load scenes.',
+            ),
+          ],
+        ),
+      );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -90,8 +280,9 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _EditDialog extends StatefulWidget {
-  const _EditDialog({required this.button});
+  const _EditDialog({required this.button, required this.scenes});
   final SceneButton button;
+  final List<TuyaScene> scenes;
 
   @override
   State<_EditDialog> createState() => _EditDialogState();
@@ -102,10 +293,33 @@ class _EditDialogState extends State<_EditDialog> {
   late String _icon = widget.button.iconKey;
   late Color _color = widget.button.color;
 
+  /// Selected scene id. Empty = no scene.
+  late String _sceneId = widget.button.sceneId;
+
+  /// Loaded scenes, plus the linked scene when it is not in the loaded list.
+  late final List<TuyaScene> _options = [
+    ...widget.scenes,
+    if (widget.button.isLinked && !widget.scenes.any((s) => s.id == widget.button.sceneId))
+      TuyaScene(
+        id: widget.button.sceneId,
+        name: widget.button.sceneName,
+        homeId: widget.button.homeId,
+        api: widget.button.sceneApi,
+      ),
+  ];
+
   @override
   void dispose() {
     _label.dispose();
     super.dispose();
+  }
+
+  SceneButton _result() {
+    final label = _label.text.trim().isEmpty ? widget.button.label : _label.text.trim();
+    final scene = _options.where((s) => s.id == _sceneId).firstOrNull;
+    return widget.button
+        .copyWith(label: label, iconKey: _icon, color: _color)
+        .withScene(scene);
   }
 
   @override
@@ -126,6 +340,24 @@ class _EditDialogState extends State<_EditDialog> {
                 decoration: const InputDecoration(labelText: 'Label'),
               ),
               const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('scene'),
+                initialValue: _sceneId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'SmartLife scene',
+                  helperText: widget.scenes.isEmpty
+                      ? 'Tap "Load scenes" in settings to see your scenes.'
+                      : null,
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('None')),
+                  for (final s in _options)
+                    DropdownMenuItem(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) => setState(() => _sceneId = v ?? ''),
+              ),
+              const SizedBox(height: 16),
               const Text('Icon'),
               const SizedBox(height: 8),
               Wrap(
@@ -167,14 +399,7 @@ class _EditDialogState extends State<_EditDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           key: const ValueKey('ok'),
-          onPressed: () => Navigator.pop(
-            context,
-            widget.button.copyWith(
-              label: _label.text.trim().isEmpty ? widget.button.label : _label.text.trim(),
-              iconKey: _icon,
-              color: _color,
-            ),
-          ),
+          onPressed: () => Navigator.pop(context, _result()),
           child: const Text('OK'),
         ),
       ],

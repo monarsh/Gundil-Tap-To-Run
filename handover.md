@@ -1,9 +1,11 @@
 # Handover
 
 ## Current state
-- Version: 0.3.0 (UI draft + logo + confirmation dialog). Shown to user as screenshots. Waiting for UI feedback.
-- Buttons do NOT control SmartLife yet. `FakeSceneRunner` waits 1 s and reports success.
-- Next step: v0.4.0 = Tuya Cloud integration (after user approves UI).
+- Version: 0.4.0 (Tuya Cloud integration). Shown to user as screenshots. Waiting for UI feedback.
+- Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
+- Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
+- NOT tested against the real Tuya Cloud yet. The user must test with their own credentials on a device.
+- Next step: get user feedback from a real device test. Fix API problems if any.
 
 ## Decisions (from user)
 - Control method: Tuya Cloud API, SmartLife "Tap-to-Run" scenes.
@@ -18,9 +20,12 @@
 - `lib/config/device_profile.dart` — flavor detection and grid shape per device.
 - `lib/models/scene_button.dart` — button model, icon set, color set.
 - `lib/data/button_store.dart` — saves buttons in `shared_preferences`.
-- `lib/services/scene_runner.dart` — `SceneRunner` interface + `FakeSceneRunner`.
+- `lib/services/scene_runner.dart` — `SceneRunner` interface, `FakeSceneRunner`, `TuyaSceneRunner`, `NoSceneLinked`.
+- `lib/services/error_text.dart` — error → short user text.
+- `lib/services/tuya/` — `tuya_region.dart` (7 data centers), `tuya_credentials.dart` (model + `SecureCredentialStore` / `MemoryCredentialStore`), `tuya_signer.dart`, `tuya_client.dart`, `tuya_service.dart` (credentials + shared client).
+- `lib/models/tuya_scene.dart` — scene id, name, homeId, api (v2 / legacy).
 - `lib/ui/` — `home_screen.dart`, `big_button.dart`, `confirm_dialog.dart`, `settings_screen.dart`.
-- `test/widget_test.dart` — layout, tap state, settings save.
+- `test/` — `widget_test.dart` (UI), `tuya_signer_test.dart` (signature vs Python vector), `tuya_client_test.dart` (MockClient).
 - `android/app/build.gradle.kts` — `minSdk = 24`, flavors phone/tablet/car/universal.
 - `.github/workflows/build.yml` — GitHub-hosted runner, matrix of 4 flavors, on push to `main`.
 
@@ -42,10 +47,22 @@
 - Git tags are refused by the push proxy. Versions are recorded in `update.md` and `pubspec.yaml`.
 - Flutter is not preinstalled in new sessions. Install: `git clone --depth 1 -b stable https://github.com/flutter/flutter.git /opt/flutter`.
 
-## v0.4.0 plan (Tuya)
-- `TuyaSceneRunner`: region endpoint (EU/US/CN/IN), Access ID + Secret in `flutter_secure_storage`.
-- HMAC-SHA256 request signing. Token: `GET /v1.0/token?grant_type=1`.
-- List scenes and trigger scene. Settings: "Load scenes" to link each button.
+## Tuya Cloud API (verified on developer.tuya.com, 2026-12)
+- Hosts: see `tuya_region.dart`.
+- Sign: `stringToSign = METHOD
+SHA256(body)
+
+URL` (query sorted). Token call: `client_id + t + nonce + stringToSign`. Business call: `client_id + access_token + t + nonce + stringToSign`. HMAC-SHA256 with secret, upper-case hex.
+- Token: `GET /v1.0/token?grant_type=1`. Client gets a new token 60 s before expiry, and retries once on codes 1010/1011/1012.
+- List scenes: `GET /v2.0/cloud/scene/rule?space_id=<home>&type=scene` → fallback `GET /v1.1/homes/<home>/scenes`.
+- Trigger: `POST /v2.0/cloud/scene/rule/<id>/actions/trigger` (v2) or `POST /v1.0/homes/<home>/scenes/<id>/trigger` (legacy).
+- NOT verified: home lookup `GET /v1.0/iot-01/associated-users/devices` → `owner_id`. Manual Home ID field is the fallback.
+
+## User setup (Tuya)
+1. platform.tuya.com → Cloud → Create Cloud Project (Smart Home, same data center as SmartLife account).
+2. Project → Devices → Link App Account → scan QR with SmartLife app.
+3. Copy Access ID and Access Secret into app settings. Test connection → Load scenes → link each button.
+4. IoT Core free trial must be renewed when it ends.
 
 ## Working rules (from user)
 1. Reply in English. Use Simplified Technical English:

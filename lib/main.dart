@@ -6,6 +6,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'config/device_profile.dart';
 import 'data/button_store.dart';
 import 'services/scene_runner.dart';
+import 'services/tuya/tuya_credentials.dart';
+import 'services/tuya/tuya_service.dart';
 import 'ui/home_screen.dart';
 
 Future<void> main() async {
@@ -18,10 +20,13 @@ Future<void> main() async {
     if (profile.keepScreenOn) await WakelockPlus.enable();
   }
 
+  final service = TuyaService(SecureCredentialStore());
   runApp(GundilApp(
     profile: profile,
     store: ButtonStore(),
-    runner: const FakeSceneRunner(),
+    service: service,
+    // Tuya blocks calls from a browser (CORS). The web preview uses a demo runner.
+    runner: kIsWeb ? const FakeSceneRunner() : TuyaSceneRunner(service),
   ));
 }
 
@@ -31,11 +36,13 @@ class GundilApp extends StatelessWidget {
     required this.profile,
     required this.store,
     required this.runner,
+    required this.service,
   });
 
   final DeviceProfile profile;
   final ButtonStore store;
   final SceneRunner runner;
+  final TuyaService service;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +61,7 @@ class GundilApp extends StatelessWidget {
         ),
         child: child!,
       ),
-      home: HomeScreen(profile: profile, store: store, runner: runner),
+      home: HomeScreen(profile: profile, store: store, runner: runner, service: service),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tuya_scene.dart';
+
 /// Icons the user can pick. Keys are stored, so the set must stay stable.
 const Map<String, IconData> kSceneIcons = {
   'light': Icons.lightbulb,
@@ -52,6 +54,9 @@ class SceneButton {
     required this.iconKey,
     required this.color,
     this.sceneId = '',
+    this.sceneName = '',
+    this.homeId = '',
+    this.sceneApi = SceneApi.v2,
   });
 
   final int id;
@@ -59,18 +64,37 @@ class SceneButton {
   final String iconKey;
   final Color color;
 
-  /// Tuya scene id. Empty until v0.4.0 binds it.
+  /// Linked Tuya scene. Empty [sceneId] means no scene is linked.
   final String sceneId;
+  final String sceneName;
+  final String homeId;
+  final SceneApi sceneApi;
+
+  bool get isLinked => sceneId.isNotEmpty;
 
   IconData get icon => kSceneIcons[iconKey] ?? Icons.star;
 
-  SceneButton copyWith({String? label, String? iconKey, Color? color, String? sceneId}) =>
-      SceneButton(
+  SceneButton copyWith({String? label, String? iconKey, Color? color}) => SceneButton(
         id: id,
         label: label ?? this.label,
         iconKey: iconKey ?? this.iconKey,
         color: color ?? this.color,
-        sceneId: sceneId ?? this.sceneId,
+        sceneId: sceneId,
+        sceneName: sceneName,
+        homeId: homeId,
+        sceneApi: sceneApi,
+      );
+
+  /// Links [scene], or removes the link when [scene] is null.
+  SceneButton withScene(TuyaScene? scene) => SceneButton(
+        id: id,
+        label: label,
+        iconKey: iconKey,
+        color: color,
+        sceneId: scene?.id ?? '',
+        sceneName: scene?.name ?? '',
+        homeId: scene?.homeId ?? '',
+        sceneApi: scene?.api ?? SceneApi.v2,
       );
 
   Map<String, Object> toJson() => {
@@ -79,6 +103,9 @@ class SceneButton {
         'icon': iconKey,
         'color': color.toARGB32(),
         'sceneId': sceneId,
+        'sceneName': sceneName,
+        'homeId': homeId,
+        'sceneApi': sceneApi.name,
       };
 
   factory SceneButton.fromJson(Map<String, dynamic> j) => SceneButton(
@@ -87,6 +114,9 @@ class SceneButton {
         iconKey: j['icon'] as String,
         color: Color(j['color'] as int),
         sceneId: (j['sceneId'] as String?) ?? '',
+        sceneName: (j['sceneName'] as String?) ?? '',
+        homeId: (j['homeId'] as String?) ?? '',
+        sceneApi: j['sceneApi'] == 'legacy' ? SceneApi.legacy : SceneApi.v2,
       );
 
   static List<SceneButton> defaults() {

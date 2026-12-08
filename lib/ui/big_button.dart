@@ -13,12 +13,16 @@ class BigButton extends StatelessWidget {
     required this.state,
     required this.onTap,
     this.highContrast = false,
+    this.showUnlinked = false,
   });
 
   final SceneButton button;
   final RunState state;
   final VoidCallback onTap;
   final bool highContrast;
+
+  /// Shows a small "no scene" badge.
+  final bool showUnlinked;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +65,12 @@ class BigButton extends StatelessWidget {
                     },
               child: Stack(
                 children: [
+                  if (showUnlinked)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Icon(Icons.link_off, size: 22, color: onColor.withValues(alpha: 0.7)),
+                    ),
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.all(8),

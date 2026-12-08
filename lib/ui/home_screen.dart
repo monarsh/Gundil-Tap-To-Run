@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../config/device_profile.dart';
 import '../data/button_store.dart';
 import '../models/scene_button.dart';
+import '../services/error_text.dart';
 import '../services/scene_runner.dart';
+import '../services/tuya/tuya_service.dart';
 import 'big_button.dart';
 import 'confirm_dialog.dart';
 import 'settings_screen.dart';
@@ -17,11 +19,13 @@ class HomeScreen extends StatefulWidget {
     required this.profile,
     required this.store,
     required this.runner,
+    required this.service,
   });
 
   final DeviceProfile profile;
   final ButtonStore store;
   final SceneRunner runner;
+  final TuyaService service;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -48,24 +52,35 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _snack(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 4)));
+
   Future<void> _run(SceneButton b) async {
+    if (widget.runner.requiresLink && !b.isLinked) {
+      _snack(describeError(const NoSceneLinked()));
+      return;
+    }
     if (!await confirmRun(context, b) || !mounted) return;
     setState(() => _states[b.id] = RunState.running);
+    var hold = const Duration(milliseconds: 1500);
     try {
       await widget.runner.run(b);
       if (!mounted) return;
       setState(() => _states[b.id] = RunState.done);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _states[b.id] = RunState.error);
+      _snack(describeError(e));
+      hold = const Duration(seconds: 3);
     }
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(hold);
     if (mounted) setState(() => _states[b.id] = RunState.idle);
   }
 
   Future<void> _openSettings() async {
     final result = await Navigator.of(context).push<List<SceneButton>>(
-      MaterialPageRoute(builder: (_) => SettingsScreen(buttons: _buttons!)),
+      MaterialPageRoute(builder: (_) => SettingsScreen(buttons: _buttons!, service: widget.service)),
     );
     if (result != null) {
       setState(() => _buttons = result);
@@ -108,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   button: b,
                                   state: _states[b.id] ?? RunState.idle,
                                   highContrast: widget.profile.highContrast,
+                                  showUnlinked: widget.runner.requiresLink && !b.isLinked,
                                   onTap: () => _run(b),
                                 ),
                               ),

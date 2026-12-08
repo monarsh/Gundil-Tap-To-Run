@@ -3,17 +3,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gundil_tap_to_run/config/device_profile.dart';
 import 'package:gundil_tap_to_run/data/button_store.dart';
 import 'package:gundil_tap_to_run/main.dart';
+import 'package:gundil_tap_to_run/models/scene_button.dart';
+import 'package:gundil_tap_to_run/models/tuya_scene.dart';
 import 'package:gundil_tap_to_run/services/scene_runner.dart';
+import 'package:gundil_tap_to_run/services/tuya/tuya_credentials.dart';
+import 'package:gundil_tap_to_run/services/tuya/tuya_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> pumpApp(WidgetTester tester, DeviceType type, Size size) async {
+/// Runner that needs a linked scene, like the real Tuya runner.
+class LinkedFakeRunner implements SceneRunner {
+  final ran = <String>[];
+
+  @override
+  bool get requiresLink => true;
+
+  @override
+  Future<void> run(SceneButton button) async => ran.add(button.sceneId);
+}
+
+Future<void> pumpApp(WidgetTester tester, DeviceType type, Size size,
+    {SceneRunner? runner, CredentialStore? creds}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(GundilApp(
     profile: DeviceProfile.of(type),
     store: ButtonStore(),
-    runner: const FakeSceneRunner(delay: Duration(milliseconds: 100)),
+    service: TuyaService(creds ?? MemoryCredentialStore()),
+    runner: runner ?? const FakeSceneRunner(delay: Duration(milliseconds: 100)),
   ));
   await tester.pumpAndSettle();
 }
@@ -80,5 +97,44 @@ void main() {
     expect(find.text('Garage'), findsOneWidget);
     final saved = await ButtonStore().load();
     expect(saved.first.label, 'Garage');
+  });
+
+  testWidgets('unlinked button shows hint and no confirmation', (tester) async {
+    final runner = LinkedFakeRunner();
+    await pumpApp(tester, DeviceType.car, const Size(1024, 600), runner: runner);
+    expect(find.byIcon(Icons.link_off), findsNWidgets(8));
+    await tester.tap(find.text('Scene 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Run "Scene 1"?'), findsNothing);
+    expect(find.textContaining('No scene linked'), findsOneWidget);
+    expect(runner.ran, isEmpty);
+  });
+
+  testWidgets('linked button runs its scene after confirmation', (tester) async {
+    final linked = SceneButton.defaults();
+    linked[0] = linked[0].withScene(
+        const TuyaScene(id: 'r1', name: 'Gate', homeId: 'h1', api: SceneApi.v2));
+    await ButtonStore().save(linked);
+    final runner = LinkedFakeRunner();
+    await pumpApp(tester, DeviceType.car, const Size(1024, 600), runner: runner);
+    await tester.tap(find.text('Scene 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm_run')));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    expect(runner.ran, ['r1']);
+  });
+
+  testWidgets('Tuya credentials are saved from settings', (tester) async {
+    final store = MemoryCredentialStore();
+    await pumpApp(tester, DeviceType.tablet, const Size(1280, 800), creds: store);
+    await tester.longPress(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('access_id')), 'myid');
+    await tester.enterText(find.byKey(const ValueKey('access_secret')), 'mysecret');
+    await tester.tap(find.byKey(const ValueKey('save')));
+    await tester.pumpAndSettle();
+    final saved = await store.load();
+    expect(saved.accessId, 'myid');
+    expect(saved.accessSecret, 'mysecret');
   });
 }

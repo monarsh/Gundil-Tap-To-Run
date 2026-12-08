@@ -1,5 +1,17 @@
 # Release Notes
 
+## 0.4.0 — 2026-12-08
+- Add Tuya Cloud integration. Buttons run SmartLife Tap-to-Run scenes.
+- Add Tuya Cloud account settings: data center, Access ID, Access Secret, optional Home ID.
+- Add "Test connection" and "Load scenes" buttons.
+- Add scene picker in the button edit dialog.
+- Store Access Secret in encrypted storage (Android Keystore).
+- Find homes from the linked SmartLife account. Use the current scene API, with fallback to the legacy API.
+- Show a "link off" badge on buttons with no scene. A tap shows a hint and does not run.
+- Show the error reason when a scene fails (Tuya error, no internet, timeout).
+- Add in-app help: how to get Access ID and Secret.
+- Web preview still uses a demo runner, because Tuya blocks browser calls.
+
 ## 0.3.0 — 2026-12-08
 - Add confirmation dialog before a scene runs.
 - Dialog shows button icon, "Run "<label>"?", and large Cancel and Run buttons (64 px high).
