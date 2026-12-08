@@ -1,5 +1,13 @@
 # Release Notes
 
+## 0.5.0 — 2026-12-08
+- Add self-update from GitHub Releases.
+- The app checks for a new version at start. Settings has a "Check for update" button.
+- The app asks before it updates, downloads the APK for its flavor, checks SHA-256, and opens the Android installer.
+- Sign all release APKs with one fixed key. Android accepts updates only with the same key.
+- CI publishes a GitHub Release `v<version>` with 4 APKs when `pubspec.yaml` has a new version.
+- One-time step: uninstall v0.4.0 before you install v0.5.0. The old APK has a different key. Enter the Tuya settings again.
+
 ## 0.4.0 — 2026-12-08
 - Add Tuya Cloud integration. Buttons run SmartLife Tap-to-Run scenes.
 - Add Tuya Cloud account settings: data center, Access ID, Access Secret, optional Home ID.

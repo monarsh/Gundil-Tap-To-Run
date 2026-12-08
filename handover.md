@@ -1,11 +1,12 @@
 # Handover
 
 ## Current state
-- Version: 0.4.0 (Tuya Cloud integration). Shown to user as screenshots. Waiting for UI feedback.
+- Version: 0.5.0 (self-update from GitHub Releases).
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
-- NOT tested against the real Tuya Cloud yet. The user must test with their own credentials on a device.
-- Next step: get user feedback from a real device test. Fix API problems if any.
+- User confirmed v0.4.0 works on a real device with real Tuya scenes.
+- Self-update (v0.5.0): app checks GitHub Releases at start and from settings.
+- Next step: wait for user request.
 
 ## Decisions (from user)
 - Control method: Tuya Cloud API, SmartLife "Tap-to-Run" scenes.
@@ -22,12 +23,22 @@
 - `lib/data/button_store.dart` — saves buttons in `shared_preferences`.
 - `lib/services/scene_runner.dart` — `SceneRunner` interface, `FakeSceneRunner`, `TuyaSceneRunner`, `NoSceneLinked`.
 - `lib/services/error_text.dart` — error → short user text.
+- `lib/services/update_service.dart` — GitHub `releases/latest` check, version compare, install via `ota_update`.
+- `lib/ui/update_dialog.dart` — update prompt + download progress.
 - `lib/services/tuya/` — `tuya_region.dart` (7 data centers), `tuya_credentials.dart` (model + `SecureCredentialStore` / `MemoryCredentialStore`), `tuya_signer.dart`, `tuya_client.dart`, `tuya_service.dart` (credentials + shared client).
 - `lib/models/tuya_scene.dart` — scene id, name, homeId, api (v2 / legacy).
 - `lib/ui/` — `home_screen.dart`, `big_button.dart`, `confirm_dialog.dart`, `settings_screen.dart`.
 - `test/` — `widget_test.dart` (UI), `tuya_signer_test.dart` (signature vs Python vector), `tuya_client_test.dart` (MockClient).
 - `android/app/build.gradle.kts` — `minSdk = 24`, flavors phone/tablet/car/universal.
-- `.github/workflows/build.yml` — GitHub-hosted runner, matrix of 4 flavors, on push to `main`.
+- `.github/workflows/build.yml` — GitHub-hosted runner, matrix of 4 flavors, then `release` job, on push to `main`.
+
+## Release and self-update (IMPORTANT)
+- Each release: bump `version:` in `pubspec.yaml` (e.g. `0.6.0+6`) AND add `## 0.6.0 — date` to `update.md`. Push to `main`.
+- CI job `release` creates GitHub Release `v<version>` with assets `gundil-tap-to-run-<flavor>.apk` and notes from `update.md`. No new version = no release.
+- The app downloads `gundil-tap-to-run-<its flavor>.apk`, saves it as `gundil-tap-to-run.apk`, checks the GitHub asset SHA-256 digest, and opens the installer.
+- Signing: `android/app/gundil-release.jks` + `android/key.properties` are committed on purpose (user choice; proxy blocks setting GitHub secrets). NEVER change or regenerate this key: installed apps would reject every update.
+- Android needs "Install unknown apps" permission for the app (asked by the system on first update).
+- Git tags cannot be pushed from the session (proxy). CI makes the tags through releases.
 
 ## Branding
 - Source: `assets/branding/logo_foreground.svg` + `logo_background.svg`.
@@ -44,7 +55,6 @@
 
 ## Notes
 - Flutter 3.50 deprecates `package:flutter/material.dart`. Use `package:material_ui/material_ui.dart`.
-- Git tags are refused by the push proxy. Versions are recorded in `update.md` and `pubspec.yaml`.
 - Flutter is not preinstalled in new sessions. Install: `git clone --depth 1 -b stable https://github.com/flutter/flutter.git /opt/flutter`.
 
 ## Tuya Cloud API (verified on developer.tuya.com, 2026-12)

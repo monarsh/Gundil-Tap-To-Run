@@ -8,6 +8,7 @@ import 'data/button_store.dart';
 import 'services/scene_runner.dart';
 import 'services/tuya/tuya_credentials.dart';
 import 'services/tuya/tuya_service.dart';
+import 'services/update_service.dart';
 import 'ui/home_screen.dart';
 
 Future<void> main() async {
@@ -27,6 +28,8 @@ Future<void> main() async {
     service: service,
     // Tuya blocks calls from a browser (CORS). The web preview uses a demo runner.
     runner: kIsWeb ? const FakeSceneRunner() : TuyaSceneRunner(service),
+    // Self-update works on Android only.
+    updater: kIsWeb ? null : UpdateService(flavor: profile.type.name),
   ));
 }
 
@@ -37,12 +40,14 @@ class GundilApp extends StatelessWidget {
     required this.store,
     required this.runner,
     required this.service,
+    this.updater,
   });
 
   final DeviceProfile profile;
   final ButtonStore store;
   final SceneRunner runner;
   final TuyaService service;
+  final UpdateService? updater;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +66,13 @@ class GundilApp extends StatelessWidget {
         ),
         child: child!,
       ),
-      home: HomeScreen(profile: profile, store: store, runner: runner, service: service),
+      home: HomeScreen(
+        profile: profile,
+        store: store,
+        runner: runner,
+        service: service,
+        updater: updater,
+      ),
     );
   }
 }

@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         flavor: [phone, tablet, car, universal]
     steps:
@@ -35,3 +35,40 @@ jobs:
         with:
           name: gundil-tap-to-run-${{ matrix.flavor }}
           path: dist/gundil-tap-to-run.apk
+
+  # Publishes a GitHub Release for a new version in pubspec.yaml.
+  # The app's self-update reads the latest release.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: echo "version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> "$GITHUB_OUTPUT"
+      - name: Check release
+        id: exists
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.exists.outputs.skip == 'false'
+        with:
+          path: artifacts
+      - name: Create release
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          mkdir -p release
+          for f in phone tablet car universal; do
+            cp "artifacts/gundil-tap-to-run-$f/gundil-tap-to-run.apk" "release/gundil-tap-to-run-$f.apk"
+          done
+          awk -v v="## $V " 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' update.md > notes.md
+          gh release create "v$V" release/*.apk --title "v$V" --notes-file notes.md --target "$GITHUB_SHA"

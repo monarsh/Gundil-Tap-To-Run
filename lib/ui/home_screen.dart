@@ -8,9 +8,11 @@ import '../models/scene_button.dart';
 import '../services/error_text.dart';
 import '../services/scene_runner.dart';
 import '../services/tuya/tuya_service.dart';
+import '../services/update_service.dart';
 import 'big_button.dart';
 import 'confirm_dialog.dart';
 import 'settings_screen.dart';
+import 'update_dialog.dart';
 
 /// Full-screen grid of 8 big buttons.
 class HomeScreen extends StatefulWidget {
@@ -20,12 +22,14 @@ class HomeScreen extends StatefulWidget {
     required this.store,
     required this.runner,
     required this.service,
+    this.updater,
   });
 
   final DeviceProfile profile;
   final ButtonStore store;
   final SceneRunner runner;
   final TuyaService service;
+  final UpdateService? updater;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -44,6 +48,17 @@ class _HomeScreenState extends State<HomeScreen> {
     _clock = Timer.periodic(const Duration(seconds: 15), (_) {
       setState(() => _now = DateTime.now());
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  /// Checks for a new version at start. Errors are ignored (no internet).
+  Future<void> _checkUpdate() async {
+    final updater = widget.updater;
+    if (updater == null) return;
+    try {
+      final info = await updater.check();
+      if (info != null && mounted) await showUpdateDialog(context, updater, info);
+    } catch (_) {}
   }
 
   @override
@@ -80,7 +95,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openSettings() async {
     final result = await Navigator.of(context).push<List<SceneButton>>(
-      MaterialPageRoute(builder: (_) => SettingsScreen(buttons: _buttons!, service: widget.service)),
+      MaterialPageRoute(builder: (_) => SettingsScreen(
+        buttons: _buttons!,
+        service: widget.service,
+        updater: widget.updater,
+      )),
     );
     if (result != null) {
       setState(() => _buttons = result);

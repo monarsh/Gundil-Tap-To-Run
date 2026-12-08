@@ -6,13 +6,21 @@ import '../services/error_text.dart';
 import '../services/tuya/tuya_credentials.dart';
 import '../services/tuya/tuya_region.dart';
 import '../services/tuya/tuya_service.dart';
+import '../services/update_service.dart';
+import 'update_dialog.dart';
 
 /// Tuya account, and label, icon, color and scene of the 8 buttons.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.buttons, required this.service});
+  const SettingsScreen({
+    super.key,
+    required this.buttons,
+    required this.service,
+    this.updater,
+  });
 
   final List<SceneButton> buttons;
   final TuyaService service;
+  final UpdateService? updater;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -32,6 +40,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _statusOk = false;
   List<TuyaScene> _scenes = const [];
 
+  String _version = '';
+  bool _checking = false;
+  String? _updateStatus;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +56,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _homeId.text = c.homeId;
       });
     });
+    widget.updater?.currentVersion().then((v) {
+      if (mounted) setState(() => _version = v);
+    });
+  }
+
+  Future<void> _checkUpdate() async {
+    final updater = widget.updater;
+    if (updater == null) return;
+    setState(() {
+      _checking = true;
+      _updateStatus = null;
+    });
+    try {
+      final info = await updater.check();
+      if (!mounted) return;
+      if (info == null) {
+        setState(() => _updateStatus = 'You have the latest version.');
+      } else {
+        await showUpdateDialog(context, updater, info);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _updateStatus = 'Check failed: $e');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
   }
 
   @override
@@ -218,6 +255,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const _HelpCard(),
           const SizedBox(height: 24),
+          if (widget.updater != null) ...[
+            const _SectionTitle('App'),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.system_update),
+                title: Text('Version $_version'),
+                subtitle: Text(_updateStatus ?? 'Updates come from GitHub Releases.'),
+                trailing: _checking
+                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator())
+                    : FilledButton.tonal(
+                        key: const ValueKey('check_update'),
+                        onPressed: _checkUpdate,
+                        child: const Text('Check for update'),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
           const _SectionTitle('Buttons'),
           for (var i = 0; i < _buttons.length; i++)
             Card(
