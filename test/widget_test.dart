@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gundil_tap_to_run/config/device_profile.dart';
 import 'package:gundil_tap_to_run/data/button_store.dart';
+import 'package:gundil_tap_to_run/data/scene_cache.dart';
 import 'package:gundil_tap_to_run/main.dart';
 import 'package:gundil_tap_to_run/models/scene_button.dart';
 import 'package:gundil_tap_to_run/models/tuya_scene.dart';
@@ -152,5 +153,27 @@ void main() {
         scrollable: settingsList);
     expect(find.byKey(const ValueKey('export')), findsOneWidget);
     expect(find.byKey(const ValueKey('import')), findsOneWidget);
+  });
+
+  testWidgets('scene picker shows cached scenes without Load scenes', (tester) async {
+    await SceneCache().save(const [
+      TuyaScene(id: 'r1', name: 'Open gate', homeId: 'h1', api: SceneApi.v2),
+      TuyaScene(id: 'r2', name: 'Lights off', homeId: 'h1', api: SceneApi.v2),
+    ]);
+    await pumpApp(tester, DeviceType.tablet, const Size(1280, 800));
+    await tester.longPress(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('edit_0')), 300,
+        scrollable: settingsList);
+    await tester.tap(find.byKey(const ValueKey('edit_0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('scene')));
+    await tester.pumpAndSettle();
+    expect(find.text('Open gate'), findsWidgets);
+    await tester.tap(find.text('Lights off').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ok')));
+    await tester.pumpAndSettle();
+    expect(find.text('Scene: Lights off'), findsOneWidget);
   });
 }

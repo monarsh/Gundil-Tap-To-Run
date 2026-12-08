@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/button_store.dart';
+import '../data/scene_cache.dart';
 
 import '../models/scene_button.dart';
 import '../models/tuya_scene.dart';
@@ -46,7 +48,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   String? _status;
   bool _statusOk = false;
-  List<TuyaScene> _scenes = const [];
+  /// Scene list for the picker. Shown from the cache first, then refreshed.
+  final _scenes = ValueNotifier<List<TuyaScene>>(const []);
+  final _scenesLoading = ValueNotifier<bool>(false);
+  final _sceneCache = SceneCache();
 
   String _version = '';
   bool _checking = false;
@@ -63,6 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _secret.text = c.accessSecret;
         _homeId.text = c.homeId;
       });
+      _initScenes(c.isComplete);
     });
     widget.updater?.currentVersion().then((v) {
       if (mounted) setState(() => _version = v);
@@ -178,8 +184,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Shows cached scenes, then refreshes them in the background.
+  Future<void> _initScenes(bool canRefresh) async {
+    final cached = await _sceneCache.load();
+    if (!mounted) return;
+    if (cached.isNotEmpty) _scenes.value = cached;
+    if (!canRefresh) return;
+    _scenesLoading.value = true;
+    try {
+      final fresh = await (await widget.service.client()).listAllScenes();
+      if (!mounted) return;
+      _scenes.value = fresh;
+      await _sceneCache.save(fresh);
+    } catch (_) {
+      // Keep the cached list. "Load scenes" shows the error.
+    } finally {
+      if (mounted) _scenesLoading.value = false;
+    }
+  }
+
   @override
   void dispose() {
+    _scenes.dispose();
+    _scenesLoading.dispose();
     _accessId.dispose();
     _secret.dispose();
     _homeId.dispose();
@@ -221,7 +248,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadScenes() => _withBusy(() async {
         final scenes = await (await widget.service.client()).listAllScenes();
-        setState(() => _scenes = scenes);
+        _scenes.value = scenes;
+        await _sceneCache.save(scenes);
         return scenes.isEmpty
             ? 'No Tap-to-Run scenes found.'
             : '${scenes.length} scenes loaded. Tap a button below to link a scene.';
@@ -235,7 +263,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _edit(int index) async {
     final edited = await showDialog<SceneButton>(
       context: context,
-      builder: (_) => _EditDialog(button: _buttons[index], scenes: _scenes),
+      builder: (_) => _EditDialog(
+        button: _buttons[index],
+        scenes: _scenes,
+        loading: _scenesLoading,
+      ),
     );
     if (edited != null) setState(() => _buttons[index] = edited);
   }
@@ -457,9 +489,10 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _EditDialog extends StatefulWidget {
-  const _EditDialog({required this.button, required this.scenes});
+  const _EditDialog({required this.button, required this.scenes, required this.loading});
   final SceneButton button;
-  final List<TuyaScene> scenes;
+  final ValueListenable<List<TuyaScene>> scenes;
+  final ValueListenable<bool> loading;
 
   @override
   State<_EditDialog> createState() => _EditDialogState();
@@ -474,16 +507,19 @@ class _EditDialogState extends State<_EditDialog> {
   late String _sceneId = widget.button.sceneId;
 
   /// Loaded scenes, plus the linked scene when it is not in the loaded list.
-  late final List<TuyaScene> _options = [
-    ...widget.scenes,
-    if (widget.button.isLinked && !widget.scenes.any((s) => s.id == widget.button.sceneId))
-      TuyaScene(
-        id: widget.button.sceneId,
-        name: widget.button.sceneName,
-        homeId: widget.button.homeId,
-        api: widget.button.sceneApi,
-      ),
-  ];
+  List<TuyaScene> get _options {
+    final scenes = widget.scenes.value;
+    return [
+      ...scenes,
+      if (widget.button.isLinked && !scenes.any((s) => s.id == widget.button.sceneId))
+        TuyaScene(
+          id: widget.button.sceneId,
+          name: widget.button.sceneName,
+          homeId: widget.button.homeId,
+          api: widget.button.sceneApi,
+        ),
+    ];
+  }
 
   @override
   void dispose() {
@@ -517,22 +553,38 @@ class _EditDialogState extends State<_EditDialog> {
                 decoration: const InputDecoration(labelText: 'Label'),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                key: const ValueKey('scene'),
-                initialValue: _sceneId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'SmartLife scene',
-                  helperText: widget.scenes.isEmpty
-                      ? 'Tap "Load scenes" in settings to see your scenes.'
-                      : null,
-                ),
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('None')),
-                  for (final s in _options)
-                    DropdownMenuItem(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (v) => setState(() => _sceneId = v ?? ''),
+              ListenableBuilder(
+                listenable: Listenable.merge([widget.scenes, widget.loading]),
+                builder: (context, _) {
+                  final options = _options;
+                  final loading = widget.loading.value;
+                  return DropdownButtonFormField<String>(
+                    key: const ValueKey('scene'),
+                    initialValue: _sceneId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'SmartLife scene',
+                      suffixIcon: loading
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(
+                                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                            )
+                          : null,
+                      helperText: loading
+                          ? 'Loading scenes…'
+                          : widget.scenes.value.isEmpty
+                              ? 'No scenes. Check the Tuya account, then tap "Load scenes".'
+                              : null,
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('None')),
+                      for (final s in options)
+                        DropdownMenuItem(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                    ],
+                    onChanged: (v) => setState(() => _sceneId = v ?? ''),
+                  );
+                },
               ),
               const SizedBox(height: 16),
               const Text('Icon'),

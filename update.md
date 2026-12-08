@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.6.1 — 2026-12-08
+- Fix: the scene picker was empty until you tapped "Load scenes".
+- The app keeps the last scene list on the device and shows it at once.
+- Settings refreshes the scene list in the background when it opens.
+- The scene picker shows "Loading scenes…" during the refresh and updates when it ends.
+
 ## 0.6.0 — 2026-12-08
 - Add settings export and import (Settings > Backup).
 - Export saves one JSON file: Tuya account (data center, Access ID, Home ID, optional Access Secret) and all 8 buttons (label, icon, color, linked scene).

@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.6.0 (settings export/import). 0.5.2 added self-update. 0.5.0 (YAML error) and 0.5.1 (desugaring error) failed in CI and were never released.
+- Version: 0.6.1 (scene list cache + auto refresh). 0.6.0 added export/import. 0.5.2 added self-update. 0.5.0 (YAML error) and 0.5.1 (desugaring error) failed in CI and were never released.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -25,6 +25,7 @@
 - `lib/services/error_text.dart` — error → short user text.
 - `lib/services/update_service.dart` — GitHub `releases/latest` check, version compare, install via `ota_update`.
 - `lib/ui/update_dialog.dart` — update prompt + download progress.
+- `lib/data/scene_cache.dart` — last scene list in `shared_preferences`. Settings shows it, then refreshes in the background (`_initScenes`). Edit dialog listens to a `ValueNotifier`.
 - `lib/services/settings_backup.dart` — JSON backup format (`app: gundil-tap-to-run`, `format: 1`, `tuya`, `buttons`). Bump `format` only for breaking changes; decode refuses newer formats.
 - Export/import UI in `settings_screen.dart` uses `file_picker` (save dialog / file picker). Import saves directly to `ButtonStore` and `TuyaService`.
 - `lib/services/tuya/` — `tuya_region.dart` (7 data centers), `tuya_credentials.dart` (model + `SecureCredentialStore` / `MemoryCredentialStore`), `tuya_signer.dart`, `tuya_client.dart`, `tuya_service.dart` (credentials + shared client).
