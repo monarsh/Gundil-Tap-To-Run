@@ -42,9 +42,23 @@ void main() {
     });
   }
 
-  testWidgets('tap shows running then done', (tester) async {
+  testWidgets('cancel in confirmation does not run the scene', (tester) async {
     await pumpApp(tester, DeviceType.phone, const Size(412, 915));
     await tester.tap(find.text('Scene 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Run "Scene 1"?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm_cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+  });
+
+  testWidgets('confirm then running then done', (tester) async {
+    await pumpApp(tester, DeviceType.phone, const Size(412, 915));
+    await tester.tap(find.text('Scene 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm_run')));
+    await tester.pump();
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 150));

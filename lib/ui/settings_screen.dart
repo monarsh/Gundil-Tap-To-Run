@@ -69,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               enabled: false,
               leading: Icon(Icons.cloud_outlined),
               title: Text('Link SmartLife account'),
-              subtitle: Text('Coming in v0.3.0: Access ID, Secret, region, scene list.'),
+              subtitle: Text('Coming in v0.4.0: Access ID, Secret, region, scene list.'),
             ),
           ),
         ],

@@ -1,5 +1,10 @@
 # Release Notes
 
+## 0.3.0 — 2026-12-08
+- Add confirmation dialog before a scene runs.
+- Dialog shows button icon, "Run "<label>"?", and large Cancel and Run buttons (64 px high).
+- Tap outside the dialog cancels.
+
 ## 0.2.0 — 2026-12-08
 - Add app logo and icon: cute button mascot "Gundil" with lightning bolt and tap ripples.
 - Add adaptive launcher icon (Android 8+) and rounded legacy icon (Android 7).

@@ -7,6 +7,7 @@ import '../data/button_store.dart';
 import '../models/scene_button.dart';
 import '../services/scene_runner.dart';
 import 'big_button.dart';
+import 'confirm_dialog.dart';
 import 'settings_screen.dart';
 
 /// Full-screen grid of 8 big buttons.
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _run(SceneButton b) async {
+    if (!await confirmRun(context, b) || !mounted) return;
     setState(() => _states[b.id] = RunState.running);
     try {
       await widget.runner.run(b);
