@@ -1,5 +1,10 @@
 # Release Notes
 
+## 0.5.2 — 2026-12-08
+- Fix Android build: enable core library desugaring (needed by the self-update plugin).
+- First release with self-update. 0.5.0 and 0.5.1 were not released.
+- One-time step: uninstall v0.4.0 before you install v0.5.2. The old APK has a different key. Enter the Tuya settings again.
+
 ## 0.5.1 — 2026-12-08
 - Fix CI workflow YAML error. The 0.5.0 build did not run, so 0.5.1 is the first release with self-update.
 - One-time step: uninstall v0.4.0 before you install v0.5.1. The old APK has a different key. Enter the Tuya settings again.

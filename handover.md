@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.5.1 (self-update from GitHub Releases; 0.5.0 CI failed on YAML, never released).
+- Version: 0.5.2 (self-update from GitHub Releases). 0.5.0 (YAML error) and 0.5.1 (desugaring error) failed in CI and were never released.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -37,6 +37,7 @@
 - CI job `release` creates GitHub Release `v<version>` with assets `gundil-tap-to-run-<flavor>.apk` and notes from `update.md`. No new version = no release.
 - The app downloads `gundil-tap-to-run-<its flavor>.apk`, saves it as `gundil-tap-to-run.apk`, checks the GitHub asset SHA-256 digest, and opens the installer.
 - Validate workflow YAML before push: `python3 -c "import yaml;yaml.safe_load(open('.github/workflows/build.yml'))"`.
+- `ota_update` needs core library desugaring (`android/app/build.gradle.kts`).
 - Signing: `android/app/gundil-release.jks` + `android/key.properties` are committed on purpose (user choice; proxy blocks setting GitHub secrets). NEVER change or regenerate this key: installed apps would reject every update.
 - Android needs "Install unknown apps" permission for the app (asked by the system on first update).
 - Git tags cannot be pushed from the session (proxy). CI makes the tags through releases.
