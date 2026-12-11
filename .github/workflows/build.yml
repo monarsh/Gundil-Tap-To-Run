@@ -72,5 +72,18 @@ jobs:
           for f in phone tablet car universal; do
             cp "artifacts/gundil-tap-to-run-$f/gundil-tap-to-run.apk" "release/gundil-tap-to-run-$f.apk"
           done
-          awk -v v="## $V " 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' update.md > notes.md
-          gh release create "v$V" release/*.apk --title "v$V" --notes-file notes.md --target "$GITHUB_SHA"
+          # A version with "-" (e.g. 0.7.0-beta.1) is a pre-release: notes from update.md.
+          # A version without "-" is production: notes from releases.md.
+          if [[ "$V" == *-* ]]; then
+            NOTES=update.md
+            FLAGS="--prerelease --latest=false"
+          else
+            NOTES=releases.md
+            FLAGS="--latest"
+          fi
+          awk -v v="## $V " 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' "$NOTES" > notes.md
+          if [ ! -s notes.md ]; then
+            echo "No '## $V ' section in $NOTES" >&2
+            exit 1
+          fi
+          gh release create "v$V" release/*.apk --title "v$V" --notes-file notes.md --target "$GITHUB_SHA" $FLAGS

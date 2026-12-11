@@ -10,7 +10,7 @@ Future<void> showUpdateDialog(BuildContext context, UpdateService service, Updat
   final go = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('Update to ${info.version}?'),
+      title: Text('Update to ${info.version}${info.prerelease ? ' (pre-release)' : ''}?'),
       content: SizedBox(
         width: 480,
         child: ConstrainedBox(

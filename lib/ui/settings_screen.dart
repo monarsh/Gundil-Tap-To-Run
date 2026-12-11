@@ -48,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   String? _status;
   bool _statusOk = false;
+
   /// Scene list for the picker. Shown from the cache first, then refreshed.
   final _scenes = ValueNotifier<List<TuyaScene>>(const []);
   final _scenesLoading = ValueNotifier<bool>(false);
@@ -56,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _version = '';
   bool _checking = false;
   String? _updateStatus;
+  bool _prerelease = true;
 
   @override
   void initState() {
@@ -72,6 +74,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     widget.updater?.currentVersion().then((v) {
       if (mounted) setState(() => _version = v);
+    });
+    widget.updater?.includePrereleases().then((v) {
+      if (mounted) setState(() => _prerelease = v);
     });
   }
 
@@ -90,7 +95,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Anyone with that file can run your scenes. Keep it private.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             key: const ValueKey('export_no_secret'),
             onPressed: () => Navigator.pop(context, false),
@@ -106,8 +114,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (withSecret == null) return;
     try {
-      final text = SettingsBackup(credentials: _form, buttons: _buttons)
-          .encode(includeSecret: withSecret, appVersion: _version);
+      final text = SettingsBackup(
+        credentials: _form,
+        buttons: _buttons,
+      ).encode(includeSecret: withSecret, appVersion: _version);
       final uri = await FilePicker.saveFile(
         fileName: SettingsBackup.fileName(),
         bytes: utf8.encode(text),
@@ -125,15 +135,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final files = await FilePicker.pickFiles();
       if (files.isEmpty || !mounted) return;
       final text = utf8.decode(await files.first.readAsBytes());
-      final backup = SettingsBackup.decode(text, currentSecret: _secret.text.trim());
+      final backup = SettingsBackup.decode(
+        text,
+        currentSecret: _secret.text.trim(),
+      );
       if (!mounted) return;
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Import settings?'),
-          content: const Text('This replaces the Tuya account and all 8 buttons.'),
+          content: const Text(
+            'This replaces the Tuya account and all 8 buttons.',
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               key: const ValueKey('import_confirm'),
               onPressed: () => Navigator.pop(context, true),
@@ -214,11 +232,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   TuyaCredentials get _form => TuyaCredentials(
-        region: _region,
-        accessId: _accessId.text.trim(),
-        accessSecret: _secret.text.trim(),
-        homeId: _homeId.text.trim(),
-      );
+    region: _region,
+    accessId: _accessId.text.trim(),
+    accessSecret: _secret.text.trim(),
+    homeId: _homeId.text.trim(),
+  );
 
   Future<void> _withBusy(Future<String> Function() action) async {
     setState(() {
@@ -242,18 +260,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _test() => _withBusy(() async {
-        await (await widget.service.client()).testConnection();
-        return 'Connection OK.';
-      });
+    await (await widget.service.client()).testConnection();
+    return 'Connection OK.';
+  });
 
   Future<void> _loadScenes() => _withBusy(() async {
-        final scenes = await (await widget.service.client()).listAllScenes();
-        _scenes.value = scenes;
-        await _sceneCache.save(scenes);
-        return scenes.isEmpty
-            ? 'No Tap-to-Run scenes found.'
-            : '${scenes.length} scenes loaded. Tap a button below to link a scene.';
-      });
+    final scenes = await (await widget.service.client()).listAllScenes();
+    _scenes.value = scenes;
+    await _sceneCache.save(scenes);
+    return scenes.isEmpty
+        ? 'No Tap-to-Run scenes found.'
+        : '${scenes.length} scenes loaded. Tap a button below to link a scene.';
+  });
 
   Future<void> _save() async {
     await widget.service.update(_form);
@@ -315,7 +333,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     key: const ValueKey('access_id'),
                     controller: _accessId,
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Access ID (Client ID)'),
+                    decoration: const InputDecoration(
+                      labelText: 'Access ID (Client ID)',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -326,8 +346,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     decoration: InputDecoration(
                       labelText: 'Access Secret (Client Secret)',
                       suffixIcon: IconButton(
-                        icon: Icon(_showSecret ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _showSecret = !_showSecret),
+                        icon: Icon(
+                          _showSecret ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        onPressed: () =>
+                            setState(() => _showSecret = !_showSecret),
                       ),
                     ),
                   ),
@@ -361,7 +384,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (_busy)
                         const Padding(
                           padding: EdgeInsets.all(8),
-                          child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator()),
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(),
+                          ),
                         ),
                     ],
                   ),
@@ -369,10 +396,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Icon(_statusOk ? Icons.check_circle : Icons.error,
-                            color: _statusOk ? Colors.green : Colors.redAccent),
+                        Icon(
+                          _statusOk ? Icons.check_circle : Icons.error,
+                          color: _statusOk ? Colors.green : Colors.redAccent,
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(_status!, key: const ValueKey('status'))),
+                        Expanded(
+                          child: Text(_status!, key: const ValueKey('status')),
+                        ),
                       ],
                     ),
                   ],
@@ -385,17 +416,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (widget.updater != null) ...[
             const _SectionTitle('App'),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.system_update),
-                title: Text('Version $_version'),
-                subtitle: Text(_updateStatus ?? 'Updates come from GitHub Releases.'),
-                trailing: _checking
-                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator())
-                    : FilledButton.tonal(
-                        key: const ValueKey('check_update'),
-                        onPressed: _checkUpdate,
-                        child: const Text('Check for update'),
-                      ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.system_update),
+                    title: Text('Version $_version'),
+                    subtitle: Text(
+                      _updateStatus ?? 'Updates come from GitHub Releases.',
+                    ),
+                    trailing: _checking
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(),
+                          )
+                        : FilledButton.tonal(
+                            key: const ValueKey('check_update'),
+                            onPressed: _checkUpdate,
+                            child: const Text('Check for update'),
+                          ),
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('prerelease'),
+                    secondary: const Icon(Icons.science_outlined),
+                    title: const Text('Get pre-releases'),
+                    subtitle: const Text(
+                      'On: test versions too. Off: production versions only.',
+                    ),
+                    value: _prerelease,
+                    onChanged: (v) {
+                      setState(() => _prerelease = v);
+                      widget.updater?.setIncludePrereleases(v);
+                    },
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
@@ -438,10 +492,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Icon(_buttons[i].icon),
                 ),
                 title: Text(_buttons[i].label),
-                subtitle: Text(_buttons[i].isLinked
-                    ? 'Scene: ${_buttons[i].sceneName}'
-                    : 'No scene linked'),
-                trailing: Icon(_buttons[i].isLinked ? Icons.link : Icons.link_off),
+                subtitle: Text(
+                  _buttons[i].isLinked
+                      ? 'Scene: ${_buttons[i].sceneName}'
+                      : 'No scene linked',
+                ),
+                trailing: Icon(
+                  _buttons[i].isLinked ? Icons.link : Icons.link_off,
+                ),
                 onTap: () => _edit(i),
               ),
             ),
@@ -456,25 +514,25 @@ class _HelpCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Card(
-        child: ExpansionTile(
-          leading: Icon(Icons.help_outline),
-          title: Text('How to get Access ID and Secret'),
-          childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '1. Sign in at platform.tuya.com.\n'
-              '2. Cloud > Development > Create Cloud Project. Industry: Smart Home. '
-              'Data center: the same as your SmartLife account.\n'
-              '3. Open the project > Devices > Link App Account > Add App Account. '
-              'Scan the QR code with the SmartLife app (Me > scan icon).\n'
-              '4. Overview tab: copy Access ID/Client ID and Access Secret/Client Secret.\n'
-              '5. Service API: make sure IoT Core is active. Renew the free trial when it ends.\n'
-              '6. Enter the values here. Tap Test connection, then Load scenes.',
-            ),
-          ],
+    child: ExpansionTile(
+      leading: Icon(Icons.help_outline),
+      title: Text('How to get Access ID and Secret'),
+      childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '1. Sign in at platform.tuya.com.\n'
+          '2. Cloud > Development > Create Cloud Project. Industry: Smart Home. '
+          'Data center: the same as your SmartLife account.\n'
+          '3. Open the project > Devices > Link App Account > Add App Account. '
+          'Scan the QR code with the SmartLife app (Me > scan icon).\n'
+          '4. Overview tab: copy Access ID/Client ID and Access Secret/Client Secret.\n'
+          '5. Service API: make sure IoT Core is active. Renew the free trial when it ends.\n'
+          '6. Enter the values here. Tap Test connection, then Load scenes.',
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -483,13 +541,17 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }
 
 class _EditDialog extends StatefulWidget {
-  const _EditDialog({required this.button, required this.scenes, required this.loading});
+  const _EditDialog({
+    required this.button,
+    required this.scenes,
+    required this.loading,
+  });
   final SceneButton button;
   final ValueListenable<List<TuyaScene>> scenes;
   final ValueListenable<bool> loading;
@@ -511,7 +573,8 @@ class _EditDialogState extends State<_EditDialog> {
     final scenes = widget.scenes.value;
     return [
       ...scenes,
-      if (widget.button.isLinked && !scenes.any((s) => s.id == widget.button.sceneId))
+      if (widget.button.isLinked &&
+          !scenes.any((s) => s.id == widget.button.sceneId))
         TuyaScene(
           id: widget.button.sceneId,
           name: widget.button.sceneName,
@@ -528,7 +591,9 @@ class _EditDialogState extends State<_EditDialog> {
   }
 
   SceneButton _result() {
-    final label = _label.text.trim().isEmpty ? widget.button.label : _label.text.trim();
+    final label = _label.text.trim().isEmpty
+        ? widget.button.label
+        : _label.text.trim();
     final scene = _options.where((s) => s.id == _sceneId).firstOrNull;
     return widget.button
         .copyWith(label: label, iconKey: _icon, color: _color)
@@ -568,19 +633,27 @@ class _EditDialogState extends State<_EditDialog> {
                           ? const Padding(
                               padding: EdgeInsets.all(12),
                               child: SizedBox(
-                                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
                             )
                           : null,
                       helperText: loading
                           ? 'Loading scenes…'
                           : widget.scenes.value.isEmpty
-                              ? 'No scenes. Check the Tuya account, then tap "Load scenes".'
-                              : null,
+                          ? 'No scenes. Check the Tuya account, then tap "Load scenes".'
+                          : null,
                     ),
                     items: [
                       const DropdownMenuItem(value: '', child: Text('None')),
                       for (final s in options)
-                        DropdownMenuItem(value: s.id, child: Text(s.name, overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(
+                          value: s.id,
+                          child: Text(s.name, overflow: TextOverflow.ellipsis),
+                        ),
                     ],
                     onChanged: (v) => setState(() => _sceneId = v ?? ''),
                   );
@@ -615,7 +688,9 @@ class _EditDialogState extends State<_EditDialog> {
                       child: CircleAvatar(
                         radius: 18,
                         backgroundColor: c,
-                        child: _color == c ? const Icon(Icons.check, color: Colors.white) : null,
+                        child: _color == c
+                            ? const Icon(Icons.check, color: Colors.white)
+                            : null,
                       ),
                     ),
                 ],
@@ -625,7 +700,10 @@ class _EditDialogState extends State<_EditDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           key: const ValueKey('ok'),
           onPressed: () => Navigator.pop(context, _result()),

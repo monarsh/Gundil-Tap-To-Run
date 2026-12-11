@@ -1,4 +1,14 @@
-# Release Notes
+# Release Notes (pre-releases)
+
+Pre-release notes. Production notes are in `releases.md`.
+
+## 0.7.0-beta.1 — 2026-12-11
+- Add pre-release process: each change is published as a GitHub pre-release with tag `v<version>`.
+- Add "Get pre-releases" switch in Settings > App. Default: on. Off: the app updates to production versions only.
+- Self-update now reads the release list and picks the newest version for its flavor.
+- Version compare supports pre-releases (0.7.0-beta.1 < 0.7.0-beta.2 < 0.7.0).
+- The update dialog shows "(pre-release)" for a pre-release.
+- Add `releases.md` for production release notes. Baseline: 0.6.1.
 
 ## 0.6.1 — 2026-12-08
 - Fix: the scene picker was empty until you tapped "Load scenes".

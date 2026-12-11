@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.6.1 (scene list cache + auto refresh). 0.6.0 added export/import. 0.5.2 added self-update. 0.5.0 (YAML error) and 0.5.1 (desugaring error) failed in CI and were never released.
+- Version: 0.7.0-beta.1 (pre-release). Latest production: 0.6.1.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -35,15 +35,25 @@
 - `android/app/build.gradle.kts` — `minSdk = 24`, flavors phone/tablet/car/universal.
 - `.github/workflows/build.yml` — GitHub-hosted runner, matrix of 4 flavors, then `release` job, on push to `main`.
 
-## Release and self-update (IMPORTANT)
-- Each release: bump `version:` in `pubspec.yaml` (e.g. `0.6.0+6`) AND add `## 0.6.0 — date` to `update.md`. Push to `main`.
-- CI job `release` creates GitHub Release `v<version>` with assets `gundil-tap-to-run-<flavor>.apk` and notes from `update.md`. No new version = no release.
-- The app downloads `gundil-tap-to-run-<its flavor>.apk`, saves it as `gundil-tap-to-run.apk`, checks the GitHub asset SHA-256 digest, and opens the installer.
+## Release process (IMPORTANT)
+- Each fix or change = new PRE-RELEASE version, e.g. `0.7.0-beta.1`, then `0.7.0-beta.2`.
+  - Bump `version:` in `pubspec.yaml` (e.g. `0.7.0-beta.2+11`, build number always +1).
+  - Add `## 0.7.0-beta.2 — date` section to `update.md`.
+  - Commit and push to `main`. CI creates GitHub pre-release with tag `v0.7.0-beta.2`.
+- Production release ONLY when the user asks:
+  - Version without suffix (e.g. `0.7.0+N`). Concludes all its pre-releases.
+  - Add `## 0.7.0 — date` section to `releases.md` that sums up all pre-releases since the last production.
+  - Push. CI creates a normal release, marked latest.
+- Next pre-release after a production 0.7.0: `0.7.1-beta.1` (fix) or `0.8.0-beta.1` (feature).
+- CI fails if the version section is missing in `update.md` / `releases.md`. Same version twice = no new release.
+- Release assets: `gundil-tap-to-run-<flavor>.apk`. The app saves the file as `gundil-tap-to-run.apk`, checks the SHA-256 digest, and opens the installer.
+- Self-update channel: Settings > App > "Get pre-releases" (default on). On: newest of all releases. Off: production only.
 - Validate workflow YAML before push: `python3 -c "import yaml;yaml.safe_load(open('.github/workflows/build.yml'))"`.
 - `ota_update` needs core library desugaring (`android/app/build.gradle.kts`).
 - Signing: `android/app/gundil-release.jks` + `android/key.properties` are committed on purpose (user choice; proxy blocks setting GitHub secrets). NEVER change or regenerate this key: installed apps would reject every update.
 - Android needs "Install unknown apps" permission for the app (asked by the system on first update).
 - Git tags cannot be pushed from the session (proxy). CI makes the tags through releases.
+- Runner: GitHub-hosted (`ubuntu-latest`) because the repo is public. If the repo becomes private, use a self-hosted runner.
 
 ## Branding
 - Source: `assets/branding/logo_foreground.svg` + `logo_background.svg`.
@@ -79,7 +89,7 @@ URL` (query sorted). Token call: `client_id + t + nonce + stringToSign`. Busines
 3. Copy Access ID and Access Secret into app settings. Test connection → Load scenes → link each button.
 4. IoT Core free trial must be renewed when it ends.
 
-## Working rules (from user)
+## Working rules (from user, updated 2026-12-11)
 1. Reply in English. Use Simplified Technical English:
    - Answer first. Then reason. Then steps.
    - Fit in one screen. Maximum 15 lines.
@@ -88,8 +98,10 @@ URL` (query sorted). Token call: `client_id + t + nonce + stringToSign`. Busines
    - One word for one meaning. No synonyms.
    - No intro, proverbs or empty sentences.
    - Do not repeat the question.
-2. For each fix or change, publish a new version. Use semantic versioning.
-3. For each published version, add release notes to `update.md`.
-4. Keep `handover.md` updated for the next session.
-5. For each fix or change, commit and push to the `main` branch.
-6. Use a GitHub-hosted runner (GitHub Actions) if CI is needed.
+2. Use semantic versioning.
+3. Publish every fix and change as a pre-release version, with a tag.
+4. Release a production version only when the user asks. It concludes its pre-releases.
+5. Put production release notes in `releases.md`. Pre-release notes go in `update.md`.
+6. After every fix or change, update `handover.md`.
+7. After every fix or change, commit and push to `main`.
+8. Use a GitHub-hosted runner if the repo is public. Use a self-hosted runner if the repo is private.
