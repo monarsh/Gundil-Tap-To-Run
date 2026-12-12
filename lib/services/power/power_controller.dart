@@ -12,7 +12,10 @@ import 'power_settings.dart';
 /// - Dims the screen after an idle time, while the screen is kept on.
 /// - Battery saver: no screen-on without a charger, faster dimming,
 ///   no haptics or animations, no update check at start.
-/// - In the background: releases screen-on and brightness, stops timers.
+/// - On battery: stops holding the screen on after a long idle time,
+///   so Android turns the screen off. A touch holds it on again.
+/// - In the background: releases screen-on and brightness, stops timers,
+///   and stops listening to charger events.
 class PowerController extends ChangeNotifier with WidgetsBindingObserver {
   PowerController({required this.platform, required this.deviceType});
 
@@ -30,12 +33,17 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
   bool _foreground = true;
   bool _dimmed = false;
   bool _started = false;
+  bool _released = false;
   Timer? _idle;
+  Timer? _release;
   StreamSubscription<PowerState>? _sub;
 
   PowerSettings get settings => _settings;
   PowerState get state => _state;
   bool get dimmed => _dimmed;
+
+  /// True when a long idle time on battery released the screen.
+  bool get released => _released;
 
   /// True when the app saves battery now.
   bool get saving => switch (_settings.saver) {
@@ -46,7 +54,7 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// True when the app keeps the screen on now.
   bool get keepOn {
-    if (!_foreground) return false;
+    if (!_foreground || _released) return false;
     final wanted = switch (_settings.keepScreenOn) {
       KeepScreenOn.always => true,
       KeepScreenOn.charging => _state.charging,
@@ -72,11 +80,16 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       _state = await platform.state();
     } catch (_) {}
+    _listen();
+    await _apply();
+  }
+
+  void _listen() {
+    _sub?.cancel();
     _sub = platform.changes().listen((s) {
       _state = s;
       _apply();
     }, onError: (_) {});
-    await _apply();
   }
 
   Future<void> update(PowerSettings s) async {
@@ -87,6 +100,11 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Call on each touch. Returns true when the touch only woke a dimmed screen.
   bool userActivity() {
+    if (_released) {
+      _released = false;
+      _apply();
+      return false;
+    }
     final wasDimmed = _dimmed;
     if (wasDimmed) {
       _dimmed = false;
@@ -98,6 +116,7 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _apply() async {
+    if (_state.charging) _released = false;
     try {
       await platform.setKeepScreenOn(keepOn);
     } catch (_) {}
@@ -113,6 +132,14 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void _restartIdle() {
     _idle?.cancel();
+    _release?.cancel();
+    final off = _settings.screenOffAfterSeconds;
+    if (keepOn && !_state.charging && off > 0) {
+      _release = Timer(Duration(seconds: off), () {
+        _released = true;
+        _apply();
+      });
+    }
     final secs = dimAfterSeconds;
     if (secs == 0 || _dimmed) return;
     _idle = Timer(Duration(seconds: secs), () {
@@ -129,10 +156,15 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
     _foreground = fg;
     if (!fg) {
       _idle?.cancel();
+      _release?.cancel();
+      // No charger events in the background: the app reads the state at resume.
+      _sub?.cancel();
+      _sub = null;
       _dimmed = false;
       platform.setBrightness(null).catchError((_) {});
       _apply();
     } else {
+      _listen();
       platform.state().then((st) {
         _state = st;
         _apply();
@@ -145,6 +177,7 @@ class PowerController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _idle?.cancel();
+    _release?.cancel();
     _sub?.cancel();
     if (_started) WidgetsBinding.instance.removeObserver(this);
     super.dispose();

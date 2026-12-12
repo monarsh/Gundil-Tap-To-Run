@@ -94,6 +94,26 @@ class UpdateService {
   Future<void> setIncludePrereleases(bool value) async =>
       (await SharedPreferences.getInstance()).setBool(_kPrerelease, value);
 
+  static const _kLastCheck = 'update_last_check_ms';
+
+  /// Time between automatic checks at app start. Fewer network wake-ups.
+  static const autoCheckEvery = Duration(hours: 12);
+
+  /// Checks at most once per [autoCheckEvery]. For the check at app start.
+  /// The "Check for update" button uses [check] and always checks.
+  Future<UpdateInfo?> checkIfDue({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final t = now ?? DateTime.now();
+    final last = prefs.getInt(_kLastCheck);
+    if (last != null) {
+      final age = t.difference(DateTime.fromMillisecondsSinceEpoch(last));
+      if (!age.isNegative && age < autoCheckEvery) return null;
+    }
+    final info = await check();
+    await prefs.setInt(_kLastCheck, t.millisecondsSinceEpoch);
+    return info;
+  }
+
   /// Returns the newest release for this flavor that is newer than the app,
   /// or null when the app is up to date. Skips pre-releases when the
   /// pre-release setting is off.

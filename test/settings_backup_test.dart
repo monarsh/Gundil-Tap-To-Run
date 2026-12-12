@@ -20,7 +20,7 @@ void main() {
     ),
     buttons: buttons,
     power: const PowerSettings(
-        keepScreenOn: KeepScreenOn.charging, dimAfterSeconds: 120, saver: BatterySaver.on),
+        keepScreenOn: KeepScreenOn.charging, dimAfterSeconds: 120, saver: BatterySaver.on, screenOffAfterSeconds: 300),
   );
 
   test('round trip with secret', () {
@@ -34,6 +34,7 @@ void main() {
     expect(back.power!.keepScreenOn, KeepScreenOn.charging);
     expect(back.power!.dimAfterSeconds, 120);
     expect(back.power!.saver, BatterySaver.on);
+    expect(back.power!.screenOffAfterSeconds, 300);
   });
 
   test('without secret keeps the current secret', () {

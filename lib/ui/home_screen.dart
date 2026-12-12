@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Battery saver: no network check at start. Settings can still check.
     if (updater == null || widget.power.saving) return;
     try {
-      final info = await updater.check();
+      final info = await updater.checkIfDue();
       if (info != null && mounted) await showUpdateDialog(context, updater, info);
     } catch (_) {}
   }

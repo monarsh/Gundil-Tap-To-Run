@@ -12,7 +12,11 @@ class FakePower implements PowerPlatform {
   FakePower([this.current = const PowerState()]);
 
   PowerState current;
-  final _changes = StreamController<PowerState>.broadcast();
+  late final _changes = StreamController<PowerState>.broadcast(
+    onListen: () => listening = true,
+    onCancel: () => listening = false,
+  );
+  bool listening = false;
   bool keepOn = false;
   double? brightness;
 
@@ -130,5 +134,48 @@ void main() {
     final loaded = await PowerSettings.load(DeviceType.phone);
     expect(loaded.keepScreenOn, KeepScreenOn.charging);
     expect(loaded.dimAfterSeconds, 120);
+  });
+
+  testWidgets('on battery: releases screen after idle, touch holds it again', (tester) async {
+    final (c, fake) = await make(tester, DeviceType.tablet);
+    await c.update(c.settings.copyWith(keepScreenOn: KeepScreenOn.always, dimAfterSeconds: 60));
+    expect(c.settings.screenOffAfterSeconds, 600);
+    expect(fake.keepOn, isTrue);
+    await tester.pump(const Duration(seconds: 61));
+    expect(c.dimmed, isTrue);
+    await tester.pump(const Duration(seconds: 540));
+    expect(c.released, isTrue);
+    expect(fake.keepOn, isFalse);
+    expect(c.dimmed, isFalse);
+    expect(fake.brightness, isNull);
+    c.userActivity();
+    await tester.pump();
+    expect(c.released, isFalse);
+    expect(fake.keepOn, isTrue);
+  });
+
+  testWidgets('charging: no release after idle', (tester) async {
+    final (c, fake) = await make(tester, DeviceType.tablet, state: const PowerState(charging: true));
+    await tester.pump(const Duration(seconds: 3600));
+    expect(c.released, isFalse);
+    expect(fake.keepOn, isTrue);
+  });
+
+  testWidgets('car default: never releases the screen', (tester) async {
+    final (c, fake) = await make(tester, DeviceType.car);
+    expect(c.settings.screenOffAfterSeconds, 0);
+    await tester.pump(const Duration(seconds: 3600));
+    expect(fake.keepOn, isTrue);
+  });
+
+  testWidgets('background stops charger events, resume starts them', (tester) async {
+    final (c, fake) = await make(tester, DeviceType.tablet);
+    expect(fake.listening, isTrue);
+    c.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump();
+    expect(fake.listening, isFalse);
+    c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(fake.listening, isTrue);
   });
 }

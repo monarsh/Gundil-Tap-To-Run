@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.9.0-beta.2 (pre-release, 10 buttons, normal system bars, no clock). Latest production: 0.6.1.
+- Version: 0.10.0-beta.1 (pre-release, power use: screen off on battery, fewer network calls). Update check at start: max once per 12 h (`UpdateService.checkIfDue`). Latest production: 0.6.1.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -25,12 +25,12 @@
 - `lib/services/error_text.dart` — error → short user text.
 - `lib/services/update_service.dart` — GitHub `releases/latest` check, version compare, install via `ota_update`.
 - `lib/ui/update_dialog.dart` — update prompt + download progress.
-- `lib/data/scene_cache.dart` — last scene list in `shared_preferences`. Settings shows it, then refreshes in the background (`_initScenes`). Edit dialog listens to a `ValueNotifier`.
+- `lib/data/scene_cache.dart` — last scene list in `shared_preferences`. Settings shows it, then refreshes in the background (`_initScenes`) only when the list is missing or older than 15 min (`SceneCache.isStale`). Edit dialog listens to a `ValueNotifier`.
 - Power (0.8.0-beta.1):
   - `android/app/src/main/kotlin/.../MainActivity.kt` — channel `gundil/power` (getState, setBrightness, setKeepScreenOn) + event channel `gundil/power/events` (charging, Android power save). No plugin: `battery_plus` conflicts with `flutter_secure_storage` (dbus versions). `wakelock_plus` removed.
   - `lib/services/power/power_platform.dart` — `AndroidPowerPlatform`, `NoopPowerPlatform` (web/tests).
-  - `lib/services/power/power_settings.dart` — keep screen on, dim after, battery saver; per-device defaults; prefs.
-  - `lib/services/power/power_controller.dart` — rules: screen-on, idle dim, saver, background release. `userActivity()` from a root `Listener` in `main.dart` (`_PowerOverlay`).
+  - `lib/services/power/power_settings.dart` — keep screen on, dim after, screen off on battery after (0.10.0), battery saver; per-device defaults; prefs.
+  - `lib/services/power/power_controller.dart` — rules: screen-on, idle dim, saver, background release. 0.10.0: on battery, releases screen-on after `screenOffAfterSeconds` idle (`released`; default 10 min, car 0); stops charger events in the background and listens again at resume. `userActivity()` from a root `Listener` in `main.dart` (`_PowerOverlay`).
 - `lib/services/settings_backup.dart` — JSON backup format (`app: gundil-tap-to-run`, `format: 1`, `tuya`, `buttons`). Bump `format` only for breaking changes; decode refuses newer formats. Export file name: `gundil-taptorun-settings-YYYYMMDD.json`. Keep the JSON `app` id `gundil-tap-to-run` (old backups need it).
 - Export/import UI in `settings_screen.dart` uses `file_picker` (save dialog / file picker). Import saves directly to `ButtonStore` and `TuyaService`.
 - `lib/services/tuya/` — `tuya_region.dart` (7 data centers), `tuya_credentials.dart` (model + `SecureCredentialStore` / `MemoryCredentialStore`), `tuya_signer.dart`, `tuya_client.dart`, `tuya_service.dart` (credentials + shared client).

@@ -2,6 +2,15 @@
 
 Pre-release notes. Production notes are in `releases.md`.
 
+## 0.10.0-beta.1 — 2026-12-12
+Power management: the app uses less battery. The battery saver is not changed.
+- New setting "Screen off on battery after" (Off, 2, 5, 10, 30 min). Default: 10 min (phone, tablet, universal), Off (car).
+- On battery, after this idle time, the app stops holding the screen on. Android then turns the screen off. A touch holds the screen on again.
+- The update check at app start runs at most once every 12 hours. "Check for update" still checks at once.
+- Settings refreshes the scene list only when it is older than 15 minutes. "Load scenes" still loads at once.
+- In the background, the app stops listening to charger events. It reads the charger state again when you open it.
+- Backups include the new setting.
+
 ## 0.9.0-beta.2 — 2026-12-12
 - Remove full-screen mode. The Android status bar and navigation bar stay visible.
 - The system bars are black with light icons.

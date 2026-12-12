@@ -214,7 +214,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cached = await _sceneCache.load();
     if (!mounted) return;
     if (cached.isNotEmpty) _scenes.value = cached;
-    if (!canRefresh) return;
+    // Fewer network calls: refresh only a missing or old list. "Load scenes" always refreshes.
+    if (!canRefresh || (cached.isNotEmpty && !await _sceneCache.isStale())) return;
+    if (!mounted) return;
     _scenesLoading.value = true;
     try {
       final fresh = await (await widget.service.client()).listAllScenes();
@@ -742,6 +744,7 @@ class _PowerCard extends StatelessWidget {
           st.charging ? 'Charging' : 'On battery',
           if (st.systemSaver) 'Android battery saver on',
           power.keepOn ? 'Screen stays on' : 'Screen uses system timeout',
+          if (power.released) 'Idle on battery',
           if (power.saving) 'App battery saver active',
         ].join(' · ');
         return Card(
@@ -780,6 +783,22 @@ class _PowerCard extends StatelessWidget {
                     for (final v in kDimChoices) DropdownMenuItem(value: v, child: Text(dimLabel(v))),
                   ],
                   onChanged: (v) => power.update(s.copyWith(dimAfterSeconds: v)),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  key: const ValueKey('screen_off_after'),
+                  initialValue:
+                      kScreenOffChoices.contains(s.screenOffAfterSeconds) ? s.screenOffAfterSeconds : 0,
+                  decoration: const InputDecoration(
+                    labelText: 'Screen off on battery after',
+                    helperText: 'On battery, the app stops holding the screen on after this idle time. '
+                        'Android then turns the screen off.',
+                    helperMaxLines: 3,
+                  ),
+                  items: [
+                    for (final v in kScreenOffChoices) DropdownMenuItem(value: v, child: Text(dimLabel(v))),
+                  ],
+                  onChanged: (v) => power.update(s.copyWith(screenOffAfterSeconds: v)),
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<BatterySaver>(

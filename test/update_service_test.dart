@@ -112,4 +112,21 @@ void main() {
     await s.setIncludePrereleases(false);
     expect(await s.includePrereleases(), isFalse);
   });
+
+  test('check at start runs at most once per 12 hours', () async {
+    var calls = 0;
+    final s = service((req) {
+      calls++;
+      return list([release('v0.7.0')]);
+    });
+    final t0 = DateTime(2026, 12, 12, 8);
+    expect((await s.checkIfDue(now: t0))!.version, '0.7.0');
+    expect(await s.checkIfDue(now: t0.add(const Duration(hours: 11))), isNull);
+    expect(calls, 1);
+    expect(await s.checkIfDue(now: t0.add(const Duration(hours: 12))), isNotNull);
+    expect(calls, 2);
+    // The button check always calls GitHub.
+    await s.check();
+    expect(calls, 3);
+  });
 }

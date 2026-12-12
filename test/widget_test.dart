@@ -99,6 +99,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('edit_0')), 300,
         scrollable: settingsList);
+    await tester.ensureVisible(find.byKey(const ValueKey('edit_0')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('edit_0')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('label')), 'Garage');
@@ -170,6 +172,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('edit_0')), 300,
         scrollable: settingsList);
+    await tester.ensureVisible(find.byKey(const ValueKey('edit_0')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('edit_0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('scene')));
