@@ -78,9 +78,10 @@ class SettingsBackup {
     }
   }
 
-  /// File name with today's date, e.g. gundil-tap-to-run-settings-2026-12-08.json.
+  /// File name with today's date, e.g. gundil-taptorun-settings-20261212.json.
   static String fileName([DateTime? now]) {
-    final d = (now ?? DateTime.now()).toIso8601String().substring(0, 10);
-    return '$appId-settings-$d.json';
+    final d = now ?? DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'gundil-taptorun-settings-${d.year}${two(d.month)}${two(d.day)}.json';
   }
 }

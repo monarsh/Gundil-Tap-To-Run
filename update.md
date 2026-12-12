@@ -2,6 +2,10 @@
 
 Pre-release notes. Production notes are in `releases.md`.
 
+## 0.8.0-beta.2 — 2026-12-12
+- Change export file name to `gundil-taptorun-settings-YYYYMMDD.json` (was `gundil-tap-to-run-settings-YYYY-MM-DD.json`).
+- Import still reads old backup files.
+
 ## 0.8.0-beta.1 — 2026-12-12
 - Add Settings > Power section.
 - Add "Keep screen on": Never / While charging / Always. Defaults: car Always, tablet and universal While charging, phone Never.

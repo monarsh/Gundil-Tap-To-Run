@@ -58,7 +58,7 @@ void main() {
   });
 
   test('file name has the date', () {
-    expect(SettingsBackup.fileName(DateTime(2026, 12, 8)),
-        'gundil-tap-to-run-settings-2026-12-08.json');
+    expect(SettingsBackup.fileName(DateTime(2026, 12, 8)), 'gundil-taptorun-settings-20261208.json');
+    expect(SettingsBackup.fileName(DateTime(2027, 1, 31)), 'gundil-taptorun-settings-20270131.json');
   });
 }
