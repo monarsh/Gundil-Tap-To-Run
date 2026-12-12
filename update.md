@@ -2,6 +2,11 @@
 
 Pre-release notes. Production notes are in `releases.md`.
 
+## 0.9.0-beta.2 — 2026-12-12
+- Remove full-screen mode. The Android status bar and navigation bar stay visible.
+- The system bars are black with light icons.
+- Remove the clock from the top bar. The Android status bar shows the time.
+
 ## 0.9.0-beta.1 — 2026-12-12
 - Change the home screen from 8 to 10 buttons.
 - Layout: landscape 5 x 2 (car, tablet, universal), portrait 2 x 5 (phone, portrait tablet).

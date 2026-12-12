@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.9.0-beta.1 (pre-release, 10 buttons). Latest production: 0.6.1.
+- Version: 0.9.0-beta.2 (pre-release, 10 buttons, normal system bars, no clock). Latest production: 0.6.1.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.

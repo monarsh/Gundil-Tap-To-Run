@@ -18,7 +18,16 @@ Future<void> main() async {
 
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations(profile.orientations);
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // Normal mode: Android status bar and navigation bar stay visible.
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.black,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.black,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
   }
 
   final power = PowerController(
@@ -28,16 +37,18 @@ Future<void> main() async {
   await power.start();
 
   final service = TuyaService(SecureCredentialStore());
-  runApp(GundilApp(
-    profile: profile,
-    store: ButtonStore(),
-    service: service,
-    power: power,
-    // Tuya blocks calls from a browser (CORS). The web preview uses a demo runner.
-    runner: kIsWeb ? const FakeSceneRunner() : TuyaSceneRunner(service),
-    // Self-update works on Android only.
-    updater: kIsWeb ? null : UpdateService(flavor: profile.type.name),
-  ));
+  runApp(
+    GundilApp(
+      profile: profile,
+      store: ButtonStore(),
+      service: service,
+      power: power,
+      // Tuya blocks calls from a browser (CORS). The web preview uses a demo runner.
+      runner: kIsWeb ? const FakeSceneRunner() : TuyaSceneRunner(service),
+      // Self-update works on Android only.
+      updater: kIsWeb ? null : UpdateService(flavor: profile.type.name),
+    ),
+  );
 }
 
 class GundilApp extends StatelessWidget {

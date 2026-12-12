@@ -15,7 +15,7 @@ import 'confirm_dialog.dart';
 import 'settings_screen.dart';
 import 'update_dialog.dart';
 
-/// Full-screen grid of 8 big buttons.
+/// Grid of the big buttons, inside the Android status and navigation bars.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -38,43 +38,20 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _HomeScreenState extends State<HomeScreen> {
   List<SceneButton>? _buttons;
   final Map<int, RunState> _states = {};
-  Timer? _clock;
-  DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
     widget.store.load().then((b) => setState(() => _buttons = b));
-    WidgetsBinding.instance.addObserver(this);
-    _startClock();
     widget.power.addListener(_onPower);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
   }
 
   void _onPower() {
     if (mounted) setState(() {});
-  }
-
-  /// Updates the clock once per minute, at the minute change.
-  /// One timer at a time, and none in the background.
-  void _startClock() {
-    _clock?.cancel();
-    final now = DateTime.now();
-    if (now.minute != _now.minute || now.hour != _now.hour) setState(() => _now = now);
-    final wait = Duration(seconds: 60 - now.second, milliseconds: -now.millisecond);
-    _clock = Timer(wait, _startClock);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _startClock();
-    } else {
-      _clock?.cancel();
-    }
   }
 
   /// Checks for a new version at start. Errors are ignored (no internet).
@@ -90,9 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _clock?.cancel();
     widget.power.removeListener(_onPower);
-    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -154,7 +129,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _TopBar(
                     title: 'Gundil Tap To Run',
                     subtitle: widget.profile.label,
-                    now: _now,
                     saving: widget.power.saving,
                     onSettings: _openSettings,
                   ),
@@ -199,20 +173,17 @@ class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,
     required this.subtitle,
-    required this.now,
     required this.saving,
     required this.onSettings,
   });
 
   final String title;
   final String subtitle;
-  final DateTime now;
   final bool saving;
   final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
-    final time = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     const dim = TextStyle(color: Colors.white54, fontSize: 14);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
@@ -244,7 +215,6 @@ class _TopBar extends StatelessWidget {
                 child: Icon(Icons.energy_savings_leaf, key: ValueKey('saver_icon'), size: 18, color: Colors.lightGreenAccent),
               ),
             ),
-          Text(time, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600)),
           // Long-press opens settings. A tap only shows a hint.
           // This stops accidental taps while driving.
           IconButton(
