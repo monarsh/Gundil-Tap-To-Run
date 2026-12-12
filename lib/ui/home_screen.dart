@@ -6,6 +6,7 @@ import '../config/device_profile.dart';
 import '../data/button_store.dart';
 import '../models/scene_button.dart';
 import '../services/error_text.dart';
+import '../services/power/power_controller.dart';
 import '../services/scene_runner.dart';
 import '../services/tuya/tuya_service.dart';
 import '../services/update_service.dart';
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.store,
     required this.runner,
     required this.service,
+    required this.power,
     this.updater,
   });
 
@@ -29,13 +31,14 @@ class HomeScreen extends StatefulWidget {
   final ButtonStore store;
   final SceneRunner runner;
   final TuyaService service;
+  final PowerController power;
   final UpdateService? updater;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<SceneButton>? _buttons;
   final Map<int, RunState> _states = {};
   Timer? _clock;
@@ -45,16 +48,40 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     widget.store.load().then((b) => setState(() => _buttons = b));
-    _clock = Timer.periodic(const Duration(seconds: 15), (_) {
-      setState(() => _now = DateTime.now());
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _startClock();
+    widget.power.addListener(_onPower);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdate());
+  }
+
+  void _onPower() {
+    if (mounted) setState(() {});
+  }
+
+  /// Updates the clock once per minute, at the minute change.
+  /// One timer at a time, and none in the background.
+  void _startClock() {
+    _clock?.cancel();
+    final now = DateTime.now();
+    if (now.minute != _now.minute || now.hour != _now.hour) setState(() => _now = now);
+    final wait = Duration(seconds: 60 - now.second, milliseconds: -now.millisecond);
+    _clock = Timer(wait, _startClock);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startClock();
+    } else {
+      _clock?.cancel();
+    }
   }
 
   /// Checks for a new version at start. Errors are ignored (no internet).
   Future<void> _checkUpdate() async {
     final updater = widget.updater;
-    if (updater == null) return;
+    // Battery saver: no network check at start. Settings can still check.
+    if (updater == null || widget.power.saving) return;
     try {
       final info = await updater.check();
       if (info != null && mounted) await showUpdateDialog(context, updater, info);
@@ -64,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _clock?.cancel();
+    widget.power.removeListener(_onPower);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -99,6 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
         buttons: _buttons!,
         service: widget.service,
         store: widget.store,
+        power: widget.power,
         updater: widget.updater,
       )),
     );
@@ -125,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Gundil Tap To Run',
                     subtitle: widget.profile.label,
                     now: _now,
+                    saving: widget.power.saving,
                     onSettings: _openSettings,
                   ),
                   Expanded(
@@ -148,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   state: _states[b.id] ?? RunState.idle,
                                   highContrast: widget.profile.highContrast,
                                   showUnlinked: widget.runner.requiresLink && !b.isLinked,
+                                  haptics: !widget.power.saving,
                                   onTap: () => _run(b),
                                 ),
                               ),
@@ -168,12 +200,14 @@ class _TopBar extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.now,
+    required this.saving,
     required this.onSettings,
   });
 
   final String title;
   final String subtitle;
   final DateTime now;
+  final bool saving;
   final VoidCallback onSettings;
 
   @override
@@ -202,6 +236,14 @@ class _TopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (saving)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: Tooltip(
+                message: 'Battery saver is on',
+                child: Icon(Icons.energy_savings_leaf, key: ValueKey('saver_icon'), size: 18, color: Colors.lightGreenAccent),
+              ),
+            ),
           Text(time, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600)),
           // Long-press opens settings. A tap only shows a hint.
           // This stops accidental taps while driving.

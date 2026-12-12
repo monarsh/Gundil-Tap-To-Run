@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.7.0-beta.1 (pre-release). Latest production: 0.6.1.
+- Version: 0.8.0-beta.1 (pre-release, power management). Latest production: 0.6.1.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -26,6 +26,11 @@
 - `lib/services/update_service.dart` — GitHub `releases/latest` check, version compare, install via `ota_update`.
 - `lib/ui/update_dialog.dart` — update prompt + download progress.
 - `lib/data/scene_cache.dart` — last scene list in `shared_preferences`. Settings shows it, then refreshes in the background (`_initScenes`). Edit dialog listens to a `ValueNotifier`.
+- Power (0.8.0-beta.1):
+  - `android/app/src/main/kotlin/.../MainActivity.kt` — channel `gundil/power` (getState, setBrightness, setKeepScreenOn) + event channel `gundil/power/events` (charging, Android power save). No plugin: `battery_plus` conflicts with `flutter_secure_storage` (dbus versions). `wakelock_plus` removed.
+  - `lib/services/power/power_platform.dart` — `AndroidPowerPlatform`, `NoopPowerPlatform` (web/tests).
+  - `lib/services/power/power_settings.dart` — keep screen on, dim after, battery saver; per-device defaults; prefs.
+  - `lib/services/power/power_controller.dart` — rules: screen-on, idle dim, saver, background release. `userActivity()` from a root `Listener` in `main.dart` (`_PowerOverlay`).
 - `lib/services/settings_backup.dart` — JSON backup format (`app: gundil-tap-to-run`, `format: 1`, `tuya`, `buttons`). Bump `format` only for breaking changes; decode refuses newer formats.
 - Export/import UI in `settings_screen.dart` uses `file_picker` (save dialog / file picker). Import saves directly to `ButtonStore` and `TuyaService`.
 - `lib/services/tuya/` — `tuya_region.dart` (7 data centers), `tuya_credentials.dart` (model + `SecureCredentialStore` / `MemoryCredentialStore`), `tuya_signer.dart`, `tuya_client.dart`, `tuya_service.dart` (credentials + shared client).

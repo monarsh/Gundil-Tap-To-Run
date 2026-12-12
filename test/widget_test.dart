@@ -6,7 +6,11 @@ import 'package:gundil_tap_to_run/data/scene_cache.dart';
 import 'package:gundil_tap_to_run/main.dart';
 import 'package:gundil_tap_to_run/models/scene_button.dart';
 import 'package:gundil_tap_to_run/models/tuya_scene.dart';
+import 'package:gundil_tap_to_run/services/power/power_controller.dart';
+import 'package:gundil_tap_to_run/services/power/power_platform.dart';
 import 'package:gundil_tap_to_run/services/scene_runner.dart';
+
+import 'power_controller_test.dart' show FakePower;
 import 'package:gundil_tap_to_run/services/tuya/tuya_credentials.dart';
 import 'package:gundil_tap_to_run/services/tuya/tuya_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,7 +31,7 @@ final settingsList =
     find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
 
 Future<void> pumpApp(WidgetTester tester, DeviceType type, Size size,
-    {SceneRunner? runner, CredentialStore? creds}) async {
+    {SceneRunner? runner, CredentialStore? creds, PowerController? power}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -35,6 +39,7 @@ Future<void> pumpApp(WidgetTester tester, DeviceType type, Size size,
     profile: DeviceProfile.of(type),
     store: ButtonStore(),
     service: TuyaService(creds ?? MemoryCredentialStore()),
+    power: power ?? PowerController(platform: const NoopPowerPlatform(), deviceType: type),
     runner: runner ?? const FakeSceneRunner(delay: Duration(milliseconds: 100)),
   ));
   await tester.pumpAndSettle();
@@ -175,5 +180,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ok')));
     await tester.pumpAndSettle();
     expect(find.text('Scene: Lights off'), findsOneWidget);
+  });
+
+  testWidgets('battery saver icon, and dimmed screen wakes on first touch', (tester) async {
+    final fake = FakePower(const PowerState(charging: true, systemSaver: true));
+    final power = PowerController(platform: fake, deviceType: DeviceType.tablet);
+    addTearDown(power.dispose);
+    await power.start();
+    await pumpApp(tester, DeviceType.tablet, const Size(1280, 800), power: power);
+    expect(find.byKey(const ValueKey('saver_icon')), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 61));
+    expect(power.dimmed, isTrue);
+    expect(find.byKey(const ValueKey('dim_overlay')), findsOneWidget);
+
+    // First touch only wakes the screen. No confirmation dialog.
+    await tester.tap(find.text('Scene 1'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(power.dimmed, isFalse);
+    expect(find.text('Run "Scene 1"?'), findsNothing);
+
+    await tester.tap(find.text('Scene 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Run "Scene 1"?'), findsOneWidget);
   });
 }

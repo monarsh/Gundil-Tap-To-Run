@@ -10,6 +10,8 @@ import '../data/scene_cache.dart';
 import '../models/scene_button.dart';
 import '../models/tuya_scene.dart';
 import '../services/error_text.dart';
+import '../services/power/power_controller.dart';
+import '../services/power/power_settings.dart';
 import '../services/settings_backup.dart';
 import '../services/tuya/tuya_credentials.dart';
 import '../services/tuya/tuya_region.dart';
@@ -24,12 +26,14 @@ class SettingsScreen extends StatefulWidget {
     required this.buttons,
     required this.service,
     required this.store,
+    required this.power,
     this.updater,
   });
 
   final List<SceneButton> buttons;
   final TuyaService service;
   final ButtonStore store;
+  final PowerController power;
   final UpdateService? updater;
 
   @override
@@ -117,6 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final text = SettingsBackup(
         credentials: _form,
         buttons: _buttons,
+        power: widget.power.settings,
       ).encode(includeSecret: withSecret, appVersion: _version);
       final uri = await FilePicker.saveFile(
         fileName: SettingsBackup.fileName(),
@@ -138,6 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final backup = SettingsBackup.decode(
         text,
         currentSecret: _secret.text.trim(),
+        deviceType: widget.power.deviceType,
       );
       if (!mounted) return;
       final ok = await showDialog<bool>(
@@ -145,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Import settings?'),
           content: const Text(
-            'This replaces the Tuya account and all 8 buttons.',
+            'This replaces the Tuya account, power settings and all 8 buttons.',
           ),
           actions: [
             TextButton(
@@ -163,6 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (ok != true) return;
       await widget.service.update(backup.credentials);
       await widget.store.save(backup.buttons);
+      if (backup.power != null) await widget.power.update(backup.power!);
       if (!mounted) return;
       setState(() {
         _buttons = List.of(backup.buttons);
@@ -454,6 +461,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 24),
           ],
+          const _SectionTitle('Power'),
+          _PowerCard(power: widget.power),
+          const SizedBox(height: 24),
           const _SectionTitle('Backup'),
           Card(
             child: Padding(
@@ -475,7 +485,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: const Icon(Icons.file_open),
                     label: const Text('Import settings'),
                   ),
-                  const Text('Tuya account and all 8 buttons, as a JSON file.'),
+                  const Text('Tuya account, power settings and all 8 buttons, as a JSON file.'),
                 ],
               ),
             ),
@@ -710,6 +720,87 @@ class _EditDialogState extends State<_EditDialog> {
           child: const Text('OK'),
         ),
       ],
+    );
+  }
+}
+
+
+/// Keep screen on, dim when idle, battery saver.
+class _PowerCard extends StatelessWidget {
+  const _PowerCard({required this.power});
+
+  final PowerController power;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: power,
+      builder: (context, _) {
+        final s = power.settings;
+        final st = power.state;
+        final status = [
+          st.charging ? 'Charging' : 'On battery',
+          if (st.systemSaver) 'Android battery saver on',
+          power.keepOn ? 'Screen stays on' : 'Screen uses system timeout',
+          if (power.saving) 'App battery saver active',
+        ].join(' · ');
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(power.saving ? Icons.energy_savings_leaf : Icons.battery_std,
+                        color: power.saving ? Colors.lightGreenAccent : null),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(status, key: const ValueKey('power_status'))),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<KeepScreenOn>(
+                  key: const ValueKey('keep_screen_on'),
+                  initialValue: s.keepScreenOn,
+                  decoration: const InputDecoration(labelText: 'Keep screen on'),
+                  items: [
+                    for (final v in KeepScreenOn.values) DropdownMenuItem(value: v, child: Text(v.label)),
+                  ],
+                  onChanged: (v) => power.update(s.copyWith(keepScreenOn: v)),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  key: const ValueKey('dim_after'),
+                  initialValue: kDimChoices.contains(s.dimAfterSeconds) ? s.dimAfterSeconds : 0,
+                  decoration: const InputDecoration(
+                    labelText: 'Dim screen when idle',
+                    helperText: 'Only while the app keeps the screen on. First touch wakes the screen.',
+                  ),
+                  items: [
+                    for (final v in kDimChoices) DropdownMenuItem(value: v, child: Text(dimLabel(v))),
+                  ],
+                  onChanged: (v) => power.update(s.copyWith(dimAfterSeconds: v)),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<BatterySaver>(
+                  key: const ValueKey('battery_saver'),
+                  initialValue: s.saver,
+                  decoration: const InputDecoration(
+                    labelText: 'Battery saver',
+                    helperText: 'Saver: screen-on only on a charger, faster dimming, black theme, '
+                        'no vibration or animation, no update check at start.',
+                    helperMaxLines: 3,
+                  ),
+                  items: [
+                    for (final v in BatterySaver.values) DropdownMenuItem(value: v, child: Text(v.label)),
+                  ],
+                  onChanged: (v) => power.update(s.copyWith(saver: v)),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

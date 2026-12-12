@@ -1,18 +1,23 @@
 import 'dart:convert';
 
+import '../config/device_profile.dart';
 import '../models/scene_button.dart';
+import 'power/power_settings.dart';
 import 'tuya/tuya_credentials.dart';
 import 'tuya/tuya_region.dart';
 
 /// All app settings in one object: Tuya account and the 8 buttons.
 class SettingsBackup {
-  const SettingsBackup({required this.credentials, required this.buttons});
+  const SettingsBackup({required this.credentials, required this.buttons, this.power});
 
   static const appId = 'gundil-tap-to-run';
   static const format = 1;
 
   final TuyaCredentials credentials;
   final List<SceneButton> buttons;
+
+  /// Power settings. Null in older backups: then import keeps the current ones.
+  final PowerSettings? power;
 
   /// JSON text. Without [includeSecret], the Access Secret is left out.
   String encode({required bool includeSecret, String appVersion = ''}) {
@@ -29,12 +34,14 @@ class SettingsBackup {
         'homeId': c.homeId,
       },
       'buttons': [for (final b in buttons) b.toJson()],
+      if (power != null) 'power': power!.toJson(),
     });
   }
 
   /// Reads JSON text. Throws [FormatException] when the file is not a
   /// valid backup. A missing Access Secret keeps [currentSecret].
-  static SettingsBackup decode(String text, {String currentSecret = ''}) {
+  static SettingsBackup decode(String text,
+      {String currentSecret = '', DeviceType deviceType = DeviceType.universal}) {
     final Object? json;
     try {
       json = jsonDecode(text);
@@ -64,6 +71,7 @@ class SettingsBackup {
         buttons: [
           for (final b in list) SceneButton.fromJson(Map<String, dynamic>.from(b as Map)),
         ],
+        power: PowerSettings.fromJson(json['power'], deviceType),
       );
     } catch (_) {
       throw const FormatException('The backup is damaged.');

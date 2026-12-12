@@ -2,6 +2,17 @@
 
 Pre-release notes. Production notes are in `releases.md`.
 
+## 0.8.0-beta.1 — 2026-12-12
+- Add Settings > Power section.
+- Add "Keep screen on": Never / While charging / Always. Defaults: car Always, tablet and universal While charging, phone Never.
+- Add "Dim screen when idle": Off / 30 s / 1 min / 2 min / 5 min. Defaults: tablet and universal 1 min. The first touch on a dimmed screen only wakes it.
+- Add "Battery saver": Auto (follow Android) / On / Off.
+- Battery saver: no screen-on without a charger, dims after 1 min at most, pure black theme, no vibration, no animation, no update check at start. A green leaf icon shows in the top bar.
+- In the background, the app releases screen-on and brightness, and stops its timers.
+- The clock updates once per minute (was every 15 s), and stops in the background.
+- Replace the wakelock plugin with a small native power channel (charging, Android battery saver, brightness, screen-on).
+- Export and import now include power settings.
+
 ## 0.7.0-beta.1 — 2026-12-11
 - Add pre-release process: each change is published as a GitHub pre-release with tag `v<version>`.
 - Add "Get pre-releases" switch in Settings > App. Default: on. Off: the app updates to production versions only.

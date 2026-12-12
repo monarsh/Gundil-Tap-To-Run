@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gundil_tap_to_run/models/scene_button.dart';
 import 'package:gundil_tap_to_run/models/tuya_scene.dart';
+import 'package:gundil_tap_to_run/services/power/power_settings.dart';
 import 'package:gundil_tap_to_run/services/settings_backup.dart';
 import 'package:gundil_tap_to_run/services/tuya/tuya_credentials.dart';
 import 'package:gundil_tap_to_run/services/tuya/tuya_region.dart';
@@ -18,6 +19,8 @@ void main() {
       homeId: 'h1',
     ),
     buttons: buttons,
+    power: const PowerSettings(
+        keepScreenOn: KeepScreenOn.charging, dimAfterSeconds: 120, saver: BatterySaver.on),
   );
 
   test('round trip with secret', () {
@@ -28,6 +31,9 @@ void main() {
     expect(back.buttons[2].sceneName, 'Open gate');
     expect(back.buttons[2].sceneApi, SceneApi.legacy);
     expect(back.buttons[0].color, buttons[0].color);
+    expect(back.power!.keepScreenOn, KeepScreenOn.charging);
+    expect(back.power!.dimAfterSeconds, 120);
+    expect(back.power!.saver, BatterySaver.on);
   });
 
   test('without secret keeps the current secret', () {

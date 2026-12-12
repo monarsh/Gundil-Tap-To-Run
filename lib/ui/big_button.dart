@@ -14,6 +14,7 @@ class BigButton extends StatelessWidget {
     required this.onTap,
     this.highContrast = false,
     this.showUnlinked = false,
+    this.haptics = true,
   });
 
   final SceneButton button;
@@ -23,6 +24,9 @@ class BigButton extends StatelessWidget {
 
   /// Shows a small "no scene" badge.
   final bool showUnlinked;
+
+  /// Vibrate on tap. Off in battery saver mode.
+  final bool haptics;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +64,7 @@ class BigButton extends StatelessWidget {
               onTap: state == RunState.running
                   ? null
                   : () {
-                      HapticFeedback.mediumImpact();
+                      if (haptics) HapticFeedback.mediumImpact();
                       onTap();
                     },
               child: Stack(
