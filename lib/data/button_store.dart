@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/scene_button.dart';
 
-/// Saves and loads the 8 buttons on the device.
+/// Saves and loads the buttons on the device.
 class ButtonStore {
   static const _key = 'scene_buttons_v1';
 
@@ -16,7 +16,8 @@ class ButtonStore {
       final list = (jsonDecode(raw) as List)
           .map((e) => SceneButton.fromJson(e as Map<String, dynamic>))
           .toList();
-      return list.length == 8 ? list : SceneButton.defaults();
+      // Older versions saved 8 buttons. fill() adds the new ones.
+      return list.isEmpty ? SceneButton.defaults() : SceneButton.fill(list);
     } catch (_) {
       return SceneButton.defaults();
     }

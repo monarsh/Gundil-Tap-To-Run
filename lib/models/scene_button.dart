@@ -46,7 +46,10 @@ const List<Color> kSceneColors = [
   Color(0xFF546E7A),
 ];
 
-/// One of the 8 big buttons.
+/// Number of big buttons on the home screen.
+const kButtonCount = 10;
+
+/// One of the big buttons.
 class SceneButton {
   const SceneButton({
     required this.id,
@@ -120,9 +123,9 @@ class SceneButton {
       );
 
   static List<SceneButton> defaults() {
-    const icons = ['light', 'power', 'door', 'garage', 'ac', 'tv', 'night', 'away'];
+    const icons = ['light', 'power', 'door', 'garage', 'ac', 'tv', 'night', 'away', 'plug', 'camera'];
     return List.generate(
-      8,
+      kButtonCount,
       (i) => SceneButton(
         id: i,
         label: 'Scene ${i + 1}',
@@ -130,5 +133,27 @@ class SceneButton {
         color: kSceneColors[i],
       ),
     );
+  }
+
+  /// Makes a full list of [kButtonCount] buttons. Keeps [saved] buttons in
+  /// order (e.g. 8 from an older version) and adds default buttons after them.
+  static List<SceneButton> fill(List<SceneButton> saved) {
+    final d = defaults();
+    return [
+      for (var i = 0; i < kButtonCount; i++)
+        if (i < saved.length)
+          SceneButton(
+            id: i,
+            label: saved[i].label,
+            iconKey: saved[i].iconKey,
+            color: saved[i].color,
+            sceneId: saved[i].sceneId,
+            sceneName: saved[i].sceneName,
+            homeId: saved[i].homeId,
+            sceneApi: saved[i].sceneApi,
+          )
+        else
+          d[i],
+    ];
   }
 }

@@ -1,7 +1,7 @@
 # Handover
 
 ## Current state
-- Version: 0.8.0-beta.2 (pre-release). Latest production: 0.6.1.
+- Version: 0.9.0-beta.1 (pre-release, 10 buttons). Latest production: 0.6.1.
 - Android: buttons run SmartLife Tap-to-Run scenes through Tuya Cloud (`TuyaSceneRunner`).
 - Web preview: `FakeSceneRunner` (Tuya blocks browser calls, CORS).
 - User confirmed v0.4.0 works on a real device with real Tuya scenes.
@@ -11,7 +11,7 @@
 ## Decisions (from user)
 - Control method: Tuya Cloud API, SmartLife "Tap-to-Run" scenes.
 - Car device: Android head unit with full Android 7 (not Android Auto).
-- Button labels: placeholders "Scene 1".."Scene 8", editable in app.
+- Buttons: 10 (`kButtonCount` in `lib/models/scene_button.dart`). Placeholders "Scene 1".."Scene 10", editable. Grid 5 x 2 landscape, 2 x 5 portrait (`DeviceProfile.gridFor`). `SceneButton.fill()` pads older saved lists and backups (8 buttons) to 10.
 - App name: "Gundil Tap To Run" (all flavors).
 - Each button tap asks for confirmation before the scene runs (`lib/ui/confirm_dialog.dart`).
 - APK file name: `gundil-tap-to-run.apk`. CI artifact per flavor: `gundil-tap-to-run-<flavor>`.

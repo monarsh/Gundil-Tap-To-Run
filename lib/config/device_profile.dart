@@ -27,12 +27,12 @@ class DeviceProfile {
         DeviceType.universal => 'Universal',
       };
 
-  /// Grid shape for the 8 buttons: (columns, rows).
-  /// Landscape screens use 4 x 2. Portrait screens use 2 x 4.
+  /// Grid shape for the 10 buttons: (columns, rows).
+  /// Landscape screens use 5 x 2. Portrait screens use 2 x 5.
   (int, int) gridFor(double width, double height) {
-    if (type == DeviceType.car) return (4, 2);
-    if (type == DeviceType.phone) return (2, 4);
-    return width >= height ? (4, 2) : (2, 4);
+    if (type == DeviceType.car) return (5, 2);
+    if (type == DeviceType.phone) return (2, 5);
+    return width >= height ? (5, 2) : (2, 5);
   }
 
   static DeviceProfile of(DeviceType type) => switch (type) {

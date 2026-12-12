@@ -49,10 +49,10 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('grid shape per device', () {
-    expect(DeviceProfile.of(DeviceType.phone).gridFor(1000, 500), (2, 4));
-    expect(DeviceProfile.of(DeviceType.car).gridFor(500, 1000), (4, 2));
-    expect(DeviceProfile.of(DeviceType.universal).gridFor(1000, 500), (4, 2));
-    expect(DeviceProfile.of(DeviceType.universal).gridFor(500, 1000), (2, 4));
+    expect(DeviceProfile.of(DeviceType.phone).gridFor(1000, 500), (2, 5));
+    expect(DeviceProfile.of(DeviceType.car).gridFor(500, 1000), (5, 2));
+    expect(DeviceProfile.of(DeviceType.universal).gridFor(1000, 500), (5, 2));
+    expect(DeviceProfile.of(DeviceType.universal).gridFor(500, 1000), (2, 5));
   });
 
   for (final (type, size) in [
@@ -61,9 +61,9 @@ void main() {
     (DeviceType.car, const Size(1024, 600)),
     (DeviceType.universal, const Size(800, 1280)),
   ]) {
-    testWidgets('8 buttons render without overflow on ${type.name}', (tester) async {
+    testWidgets('10 buttons render without overflow on ${type.name}', (tester) async {
       await pumpApp(tester, type, size);
-      for (var i = 1; i <= 8; i++) {
+      for (var i = 1; i <= 10; i++) {
         expect(find.text('Scene $i'), findsOneWidget);
       }
     });
@@ -114,7 +114,7 @@ void main() {
   testWidgets('unlinked button shows hint and no confirmation', (tester) async {
     final runner = LinkedFakeRunner();
     await pumpApp(tester, DeviceType.car, const Size(1024, 600), runner: runner);
-    expect(find.byIcon(Icons.link_off), findsNWidgets(8));
+    expect(find.byIcon(Icons.link_off), findsNWidgets(10));
     await tester.tap(find.text('Scene 1'));
     await tester.pumpAndSettle();
     expect(find.text('Run "Scene 1"?'), findsNothing);
@@ -203,5 +203,15 @@ void main() {
     await tester.tap(find.text('Scene 1'));
     await tester.pumpAndSettle();
     expect(find.text('Run "Scene 1"?'), findsOneWidget);
+  });
+
+  testWidgets('8 saved buttons from an older version become 10', (tester) async {
+    final old = SceneButton.defaults().take(8).toList();
+    old[7] = old[7].copyWith(label: 'Old eight');
+    await ButtonStore().save(old);
+    await pumpApp(tester, DeviceType.car, const Size(1024, 600));
+    expect(find.text('Old eight'), findsOneWidget);
+    expect(find.text('Scene 9'), findsOneWidget);
+    expect(find.text('Scene 10'), findsOneWidget);
   });
 }

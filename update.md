@@ -2,6 +2,13 @@
 
 Pre-release notes. Production notes are in `releases.md`.
 
+## 0.9.0-beta.1 — 2026-12-12
+- Change the home screen from 8 to 10 buttons.
+- Layout: landscape 5 x 2 (car, tablet, universal), portrait 2 x 5 (phone, portrait tablet).
+- New buttons 9 and 10: "Scene 9" (plug icon) and "Scene 10" (camera icon).
+- Your 8 saved buttons stay. The app adds buttons 9 and 10 after them.
+- Import reads old backups with 8 buttons and adds buttons 9 and 10.
+
 ## 0.8.0-beta.2 — 2026-12-12
 - Change export file name to `gundil-taptorun-settings-YYYYMMDD.json` (was `gundil-tap-to-run-settings-YYYY-MM-DD.json`).
 - Import still reads old backup files.

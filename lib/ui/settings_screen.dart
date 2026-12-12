@@ -19,7 +19,7 @@ import '../services/tuya/tuya_service.dart';
 import '../services/update_service.dart';
 import 'update_dialog.dart';
 
-/// Tuya account, and label, icon, color and scene of the 8 buttons.
+/// Tuya account, power, backup, and label, icon, color and scene of each button.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -151,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Import settings?'),
           content: const Text(
-            'This replaces the Tuya account, power settings and all 8 buttons.',
+            'This replaces the Tuya account, power settings and all buttons.',
           ),
           actions: [
             TextButton(
@@ -485,7 +485,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: const Icon(Icons.file_open),
                     label: const Text('Import settings'),
                   ),
-                  const Text('Tuya account, power settings and all 8 buttons, as a JSON file.'),
+                  const Text('Tuya account, power settings and all buttons, as a JSON file.'),
                 ],
               ),
             ),

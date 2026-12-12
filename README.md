@@ -2,7 +2,7 @@
 
 # Gundil Tap To Run
 
-Flutter app with 8 big buttons to run SmartLife Tap-to-Run scenes.
+Flutter app with 10 big buttons to run SmartLife Tap-to-Run scenes.
 Targets: Android phone, tablet, car head unit (Android 7+), universal.
 
 APK: `gundil-tap-to-run.apk` (GitHub Actions artifact per flavor).

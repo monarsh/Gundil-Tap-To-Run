@@ -57,6 +57,15 @@ void main() {
     );
   });
 
+  test('old backup with 8 buttons gets 10', () {
+    final old = SettingsBackup(credentials: backup.credentials, buttons: buttons.take(8).toList());
+    final back = SettingsBackup.decode(old.encode(includeSecret: true));
+    expect(back.buttons.length, 10);
+    expect(back.buttons[2].label, 'Gate');
+    expect(back.buttons[9].label, 'Scene 10');
+    expect(back.buttons[9].id, 9);
+  });
+
   test('file name has the date', () {
     expect(SettingsBackup.fileName(DateTime(2026, 12, 8)), 'gundil-taptorun-settings-20261208.json');
     expect(SettingsBackup.fileName(DateTime(2027, 1, 31)), 'gundil-taptorun-settings-20270131.json');

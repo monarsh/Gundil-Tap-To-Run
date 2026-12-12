@@ -6,7 +6,7 @@ import 'power/power_settings.dart';
 import 'tuya/tuya_credentials.dart';
 import 'tuya/tuya_region.dart';
 
-/// All app settings in one object: Tuya account and the 8 buttons.
+/// All app settings in one object: Tuya account, power and the buttons.
 class SettingsBackup {
   const SettingsBackup({required this.credentials, required this.buttons, this.power});
 
@@ -57,7 +57,8 @@ class SettingsBackup {
     }
     final t = json['tuya'];
     final list = json['buttons'];
-    if (t is! Map || list is! List || list.length != 8) {
+    // Older backups have 8 buttons. fill() adds the new ones.
+    if (t is! Map || list is! List || list.isEmpty || list.length > kButtonCount) {
       throw const FormatException('The backup is damaged.');
     }
     try {
@@ -68,9 +69,9 @@ class SettingsBackup {
           accessSecret: (t['accessSecret'] as String?) ?? currentSecret,
           homeId: (t['homeId'] as String?) ?? '',
         ),
-        buttons: [
+        buttons: SceneButton.fill([
           for (final b in list) SceneButton.fromJson(Map<String, dynamic>.from(b as Map)),
-        ],
+        ]),
         power: PowerSettings.fromJson(json['power'], deviceType),
       );
     } catch (_) {
